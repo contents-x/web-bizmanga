@@ -627,6 +627,25 @@ class StaticBuildIssue86Tests(unittest.TestCase):
         hero = re.search(r'<div class="bm-work-detail-thumb">\s*(<img[^>]*>)', page)[1]
         self.assertIn('width="192" height="300"', hero)
 
+    def test_root_pages_and_llms_txt_link_only_to_existing_pages(self):
+        # 消えたコラム（WP で slug を変えると自動ビルドが旧ページを消す）への内部リンクが、手書きのページと
+        # llms.txt に残っていた（/column/btob-manga-cvr-strategy ほか。2026-11-29 に削除・付け替え）。
+        # check-site.py は script/stylesheet しか見ないので、ここでリンク先のファイルがあることを確かめる
+        def exists(path):
+            path = path.split('#')[0].split('?')[0]
+            if path in ('', '/'):
+                return True
+            rel = path.lstrip('/')
+            return any((ROOT / c).is_file() for c in (rel, rel + '.html', rel.rstrip('/') + '/index.html'))
+
+        for source in sorted(ROOT.glob('*.html')) + [ROOT / 'llms.txt']:
+            text = source.read_text(encoding='utf-8')
+            links = set(re.findall(r'href="(/[^"/][^"]*|/)"', text))
+            links |= set(re.findall(r'https://bizmanga\.contentsx\.jp(/[^)\s"<>]*)', text))
+            for link in sorted(links):
+                with self.subTest(page=source.name, link=link):
+                    self.assertTrue(exists(link), f'{source.name} links to a missing page: {link}')
+
     def test_work_page_text_skips_missing_period_and_pages(self):
         # WP に納期・ページが無い作品で「約—の制作期間」「全—ページ構成」と出ていた（2026-11-29 時点で12作品）
         works = module('build-works.py')
