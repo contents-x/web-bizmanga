@@ -25,7 +25,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from bm_build import API_BASE, SITE_URL
 from bm_build import (
-    fetch_json, output_batch, remove_file, render_template,
+    fetch_json, output_batch, put_sitemap_block, remove_file, render_template,
     replace_block, require_records, script_json, write_text,
 )
 from bm_content import COLUMNS_API, column_modified_ymd, fetch_all_columns, make_slug
@@ -396,11 +396,8 @@ def update_sitemap(columns):
     p = ROOT / "sitemap.xml"
     s = p.read_text(encoding="utf-8")
 
-    pattern = re.compile(
-        r"\s*<!-- BUILD:COLUMNS[^>]*?-->[\s\S]*?<!-- /BUILD:COLUMNS -->\s*"
-    )
-    s = pattern.sub("\n\n", s)
-
+    # ブロック（BUILD:COLUMNS）は今ある位置で差し替える（bm_build.put_sitemap_block。以前は消して末尾に付け直していて、
+    # 制作事例のビルドと交互に動くたびに順番だけが入れ替わっていた）
     entries = []
     for c in columns:
         slug = make_slug(c)
@@ -422,7 +419,7 @@ def update_sitemap(columns):
         + "\n".join(entries)
         + "\n  <!-- /BUILD:COLUMNS -->\n"
     )
-    s = s.replace("</urlset>", block + "\n</urlset>")
+    s = put_sitemap_block(s, "COLUMNS", block)
     write_text(p, s)
     print(f"Updated {p}")
 

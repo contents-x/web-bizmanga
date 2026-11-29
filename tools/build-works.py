@@ -30,7 +30,7 @@ from datetime import date
 import sys
 from bm_build import API_BASE, SITE_URL
 from bm_build import (
-    bizmanga_works, fetch_json as _fetch_json, output_batch, remove_file, shows_on_bizmanga,
+    bizmanga_works, fetch_json as _fetch_json, output_batch, put_sitemap_block, remove_file, shows_on_bizmanga,
     render_template, replace_block, script_json, work_page_count, work_pages_label, write_text,
 )
 
@@ -792,19 +792,8 @@ def update_sitemap(works):
     p = ROOT / "sitemap.xml"
     s = p.read_text(encoding="utf-8")
 
-    # Remove existing BUILD:WORKS block(s). コメント内の「(auto-generated…)」等の
-    # 追加テキストや重複ブロックにも対応するため、開始タグは柔軟にマッチさせる。
-    pattern = re.compile(
-        r"\s*<!-- BUILD:WORKS[^>]*?-->[\s\S]*?<!-- /BUILD:WORKS -->\s*"
-    )
-    s = pattern.sub("\n\n", s)
-
-    # カテゴリページ用ブロックも同様に除去
-    cat_pattern = re.compile(
-        r"\s*<!-- BUILD:WORKS_CATEGORIES[^>]*?-->[\s\S]*?<!-- /BUILD:WORKS_CATEGORIES -->\s*"
-    )
-    s = cat_pattern.sub("\n\n", s)
-
+    # ブロック（BUILD:WORKS / BUILD:WORKS_CATEGORIES）は今ある位置で差し替える（bm_build.put_sitemap_block）。
+    # 以前は消して末尾に付け直していて、コラムのビルドと交互に動くたびに順番だけが入れ替わっていた
     entries = []
     for w in works:
         # lastmod はWP側の実更新日のみ使う。ビルド日を書くと「全記事毎日更新」という
@@ -849,8 +838,8 @@ def update_sitemap(works):
         + "\n  <!-- /BUILD:WORKS_CATEGORIES -->\n"
     ) if cat_entries else ""
 
-    inject = block + ("\n" + cat_block if cat_block else "") + "\n"
-    s = s.replace("</urlset>", inject + "</urlset>")
+    s = put_sitemap_block(s, "WORKS", block)
+    s = put_sitemap_block(s, "WORKS_CATEGORIES", cat_block)
     write_text(p, s)
     print(f"Updated {p}")
 

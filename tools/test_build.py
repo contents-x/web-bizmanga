@@ -646,6 +646,35 @@ class StaticBuildIssue86Tests(unittest.TestCase):
                 with self.subTest(page=source.name, link=link):
                     self.assertTrue(exists(link), f'{source.name} links to a missing page: {link}')
 
+    def test_sitemap_blocks_keep_their_place(self):
+        # 制作事例とコラムのビルドが自分のブロックを末尾に付け直していたため、交互に動くたびに中身が同じでも
+        # 順番だけが入れ替わり、毎晩2回の空のコミット・デプロイになっていた（11月だけで sitemap のコミット54回）
+        from xml.etree import ElementTree
+        builders = {'works': module('build-works.py'), 'columns': module('build-columns.py')}
+        records = {
+            'works': [{'id': 'review-work', 'category': '採用', 'modified_ymd': '2026-10-05'}],
+            'columns': [{'id': 7, 'slug': 'review-column', 'date_ymd': '2026-10-01', 'modified_ymd': '2026-10-05'}],
+        }
+        with tempfile.TemporaryDirectory(prefix='bm-sitemap-test-') as directory:
+            root = Path(directory)
+            (root / 'sitemap.xml').write_text((ROOT / 'sitemap.xml').read_text(encoding='utf-8'), encoding='utf-8')
+            outputs = []
+            for kind in ('works', 'columns', 'works', 'columns', 'works'):
+                with patch.object(builders[kind], 'ROOT', root), redirect_stdout(io.StringIO()):
+                    with output_batch(root):
+                        builders[kind].update_sitemap(records[kind])
+                outputs.append((root / 'sitemap.xml').read_text(encoding='utf-8'))
+        for later in outputs[2:]:
+            self.assertEqual(later, outputs[1], 'running the builders again in either order must not change the file')
+        final = outputs[-1]
+        ElementTree.fromstring(final)
+        order = [final.index(f'<!-- BUILD:{name} ') for name in ('WORKS', 'WORKS_CATEGORIES', 'COLUMNS')]
+        self.assertEqual(order, sorted(order), 'blocks stay where they were')
+        for name in ('WORKS', 'WORKS_CATEGORIES', 'COLUMNS'):
+            self.assertEqual(final.count(f'<!-- BUILD:{name} '), 1)
+        self.assertIn('/works/review-work</loc>', final)
+        self.assertIn('/column/review-column</loc>', final)
+
     def test_og_image_size_is_declared_only_for_1200x630_images(self):
         # 専用OG画像が無い作品は漫画の1ページ目（縦長）を使うので、1200x630 と申告しない
         works = module('build-works.py')

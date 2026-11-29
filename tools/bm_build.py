@@ -153,6 +153,37 @@ def replace_block(source, start, end, block, *, required=False):
     return pattern.sub(lambda _match: block, source, count=1), True
 
 
+def put_sitemap_block(text, name, block):
+    """sitemap.xml の自動生成ブロック（<!-- BUILD:{name} … --> 〜 <!-- /BUILD:{name} -->）を今ある位置で差し替える。
+
+    無ければ </urlset> の直前に足す。block が空ならブロックを外す。重複したブロックは最初の1つに寄せる。
+    block は行頭のインデント込みで、改行で終わる文字列。
+    以前は各ビルドが自分のブロックを消して末尾に付け直していたので、制作事例とコラムのビルドが動くたびに
+    中身が同じでもブロックの順番だけが入れ替わり、毎晩2回の中身の無いコミット・デプロイになっていた（2026-11-29）。
+    BUILD:WORKS は BUILD:WORKS_CATEGORIES に当たらない（名前の直後は空白か --> だけ）。
+    """
+    pattern = re.compile(
+        r"[ \t]*<!-- BUILD:%s(?:[ \t][^>]*)?-->.*?<!-- /BUILD:%s -->[ \t]*\n?" % (re.escape(name), re.escape(name)),
+        re.S,
+    )
+    matches = list(pattern.finditer(text))
+    if not matches:
+        return text.replace("</urlset>", block + "\n</urlset>", 1) if block else text
+    out = []
+    pos = 0
+    for index, match in enumerate(matches):
+        out.append(text[pos:match.start()])
+        if index == 0:
+            out.append(block)
+        pos = match.end()
+        if not block or index > 0:
+            # 外したブロックの後ろの空行も1つ外す（空行が重ならないように）
+            if text.startswith("\n", pos):
+                pos += 1
+    out.append(text[pos:])
+    return "".join(out)
+
+
 def render_template(template, replacements):
     """Render existing HTML substitutions, escaping JSON strings separately.
 
