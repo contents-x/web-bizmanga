@@ -529,7 +529,7 @@ Hero の 57〜64%（幅390〜860px）に来るので、66%までは `.86` 以上
 - ホーム・一覧ページのカードリンクは `/column/{slug}` を使用
 - ビルド: `tools/build-columns.py` + `.github/workflows/build-columns.yml`
 - RSS（`/feed.xml`）も同じワークフローで `tools/build-columns.py` の後に `tools/build-feed.py` が生成し、`feed.xml` もコミット対象（2026-10-15、Issue #86。それまでどのワークフローにも無く 2026-04-25 から更新されていなかった。#75 と同じ方式）。
-  - コラムは `build-columns.py` と同じ一覧（`bm_content.COLUMNS_API`、per_page=100）・同じslug（`make_slug`）で `/column/{slug}` を指す。ニュースは `news-detail?id=`（日付 `YYYY.MM.DD` も読む）。
+  - コラムは `build-columns.py` と同じ一覧（`bm_content.fetch_all_columns`。per_page=100 で全ページを取る。2026-11-29 までは1ページ目だけで、101件目以降が消える作りだった）・同じslug（`make_slug`）で `/column/{slug}` を指す。ニュースは `news-detail?id=`（日付 `YYYY.MM.DD` も読む）。
   - 並びは記事が最後に変わった日の新しい順で最大30件。`lastBuildDate` はその先頭の日付の 09:00 JST（実行時刻ではない＝記事が変わらなければ feed.xml は同じで、空のコミットを作らない）。日付が読めない記事は `pubDate` を省く。
   - コラム0件・ID欠落は書かずに失敗し既存の feed.xml を残す。ワークフローではフィードの失敗でコラムの公開を止めない（`continue-on-error`）。
 - **コラムの更新日は1か所で決める**（`tools/bm_content.py` の `column_modified_ymd`。2026-10-15、Issue #86）: 記事ページ（`dateModified`・`article:modified_time`・`last-modified`）、sitemap の `lastmod`、RSS の並び順が同じ値を使う。WP の `modified_ymd` が公開日より前（予約投稿など）または「今日」（一括更新の可能性）のときは公開日 `date_ymd` にする。以前は sitemap だけ WP の値をそのまま使い、公開日より前の lastmod が出ていた。
@@ -1424,9 +1424,11 @@ WP APIの取得は、タイムアウト・接続失敗・429・5xxに限り間�
 
 料金ルールは `tools/bm_pricing_rules.py`、ブラウザ向けの生成テンプレートは
 `tools/templates/bm-pricing.js.tpl`。`js/bm-pricing.js` は生成物として扱う。
-自動生成3ワークフロー（columns / works / lp-cases）は共通のconcurrency groupと `queue: max` で待機ジョブを保持して直列化し、
-待機後のcheckoutでは `github.ref_name` を指定してブランチの最新状態から生成する。
-`tools/commit-generated.py` で指定された生成物だけをコミットする。push前にrebaseし、競合はジョブ失敗として残す。
+自動生成4ワークフロー（columns / works / lp-cases / artists）は共通のconcurrency groupと `queue: max` で待機ジョブを保持して直列化し、
+待機後のcheckoutでは `github.ref_name` を指定してブランチの最新状態から生成する。各ジョブは `timeout-minutes: 30`（WP が遅いときに共有の順番待ちを既定の6時間ふさがない）。
+`tools/commit-generated.py` で指定された生成物だけをコミットする。push前にrebaseし、競合はジョブ失敗として残す。push の失敗は10秒・30秒あけて計3回まで（2026-11-29。間を置かずに3回だと GitHub の数秒の一時エラーで全部失敗した）。
+WP API の取得（`bm_build.fetch_json`）は実行ごとに変わる `_cb` を付けて、cms.contentsx.jp の nginx キャッシュ（`s-maxage=600`。保存しても消えない）を通さない（2026-11-29。`bm_build.bypass_api_cache`）。
+`pages.yml` は全生成ワークフローの完了で起動する（`tools/test_build.py` の `test_every_generator_triggers_a_deploy` で検査）。`actions/deploy-pages` が成果物を見つけられず失敗したとき（GitHub 側の一時的なずれ）は30秒後に1回だけやり直す。
 GSC日次ランクトラッカー（`rank-tracker.yml` / `tools/rank-tracker.py`）は不可侵領域のため対象外で、従来どおり単独でコミットする（日付入りメッセージ）。
 IndexNowはpushのbefore〜after全体を対象とする。beforeが取得できない場合（強制push後など）は直前コミットとの差分で通知し、警告を出す。
 

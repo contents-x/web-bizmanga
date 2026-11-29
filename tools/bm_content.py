@@ -5,7 +5,29 @@ import sys
 from bm_build import API_BASE, safe_slug
 
 # The column pages and the RSS feed must list the same articles.
-COLUMNS_API = API_BASE + "/columns?site=bizmanga&per_page=100"
+COLUMNS_PER_PAGE = 100
+COLUMNS_API = API_BASE + f"/columns?site=bizmanga&per_page={COLUMNS_PER_PAGE}"
+# 取りに行くページ数の上限（WP が全ページに同じ中身を返す異常でビルドが止まらないようにするため）
+COLUMNS_MAX_PAGES = 50
+
+
+def fetch_all_columns(fetch):
+    """コラムの一覧を全ページ取る（fetch は bm_build.fetch_json と同じ呼び方の関数）。
+
+    columns API は per_page を守る（X-WP-Total が件数・X-WP-TotalPages がページ数）。1ページ目だけ取ると
+    101件目以降が一覧に入らず、build-columns.py がそのページを「古いファイル」として消し、sitemap と feed からも
+    外れる。ページ数の超過は 200 の空配列で返るので、per_page より少ない件数が返ったページで終わる。
+    配列でない応答は呼び出し側の require_records に判定させるため、そのまま返す。
+    """
+    columns = []
+    for page in range(1, COLUMNS_MAX_PAGES + 1):
+        batch = fetch(f"{COLUMNS_API}&page={page}")
+        if not isinstance(batch, list):
+            return batch
+        columns.extend(batch)
+        if len(batch) < COLUMNS_PER_PAGE:
+            return columns
+    raise ValueError(f"columns: more than {COLUMNS_MAX_PAGES} pages")
 
 SLUG_MAP = {
     "4コマ漫画をビジネス活用するには": "4koma-business-guide",

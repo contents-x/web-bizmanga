@@ -89,6 +89,38 @@ class BuildTests(unittest.TestCase):
                     bm_build.fetch_json('https://example.test')
             self.assertEqual(opened.call_count, bm_build.FETCH_ATTEMPTS)
 
+    def test_api_fetches_bypass_the_wordpress_cache(self):
+        # nginx が /contentsx/v1/* を10分保持するので、ビルドは実行ごとに変わる _cb を付けて取る
+        import bm_build
+        api = bm_build.API_BASE + '/columns?site=bizmanga&per_page=100&page=1'
+        busted = bm_build.bypass_api_cache(api)
+        self.assertTrue(busted.startswith(api + '&_cb='), busted)
+        self.assertEqual(bm_build.bypass_api_cache(bm_build.API_BASE + '/works'),
+                         bm_build.API_BASE + '/works?_cb=' + bm_build._CACHE_BUSTER)
+        self.assertEqual(bm_build.bypass_api_cache(api + '&_cb=20261129'), api + '&_cb=20261129',
+                         'a caller that already busts the cache keeps its own value')
+        self.assertEqual(bm_build.bypass_api_cache('https://example.test/x'), 'https://example.test/x')
+
+    def test_columns_are_fetched_from_every_page(self):
+        # 1ページ目（per_page=100）だけだと 101 件目以降のページが「古いファイル」として消される
+        from bm_content import COLUMNS_PER_PAGE, fetch_all_columns
+        pages = {1: [{'id': i} for i in range(COLUMNS_PER_PAGE)], 2: [{'id': 'last'}]}
+        asked = []
+
+        def fake_fetch(url):
+            page = int(re.search(r'[?&]page=(\d+)', url)[1])
+            asked.append(page)
+            return pages.get(page, [])
+
+        self.assertEqual(len(fetch_all_columns(fake_fetch)), COLUMNS_PER_PAGE + 1)
+        self.assertEqual(asked, [1, 2])
+        asked.clear()
+        pages = {1: [{'id': 1}]}
+        self.assertEqual(fetch_all_columns(fake_fetch), [{'id': 1}])
+        self.assertEqual(asked, [1], 'a short first page is the last page')
+        self.assertEqual(fetch_all_columns(lambda url: {'code': 'error'}), {'code': 'error'},
+                         'a non-list answer is left to require_records')
+
     def test_only_bizmanga_works_are_validated(self):
         from bm_build import bizmanga_works
         works = [
@@ -573,7 +605,7 @@ class StaticBuildIssue86Tests(unittest.TestCase):
     def test_generator_steps_skip_while_wordpress_maintenance_is_on(self):
         # js/bm-wp-config.js の maintenance: true の間は WP から何も取り込まない（SPEC.md「WordPress 一時停止スイッチ」）。
         # ゲートより後ろの手順は全部 if: steps.gate.outputs.skip != 'true' を持つこと（feed の手順で漏れかけた。PR #95）
-        for workflow in ('build-works.yml', 'build-columns.yml', 'build-lp-cases.yml'):
+        for workflow in ('build-works.yml', 'build-columns.yml', 'build-lp-cases.yml', 'build-artists.yml'):
             with self.subTest(workflow=workflow):
                 source = (ROOT / '.github/workflows' / workflow).read_text(encoding='utf-8')
                 steps = re.split(r'\n      - ', source.split('\n    steps:\n', 1)[1])
@@ -620,8 +652,34 @@ class StaticBuildIssue86Tests(unittest.TestCase):
 class PublishTests(unittest.TestCase):
     """Exercise rebases against a local bare remote, never the project remote."""
 
+    def test_every_generator_triggers_a_deploy(self):
+        # 生成物の push（GITHUB_TOKEN）は push イベントを起動しないので、pages.yml が workflow_run で全部の完了を待つ。
+        # 1つでも漏れると、そのビルドを手で動かした分が本番に出ない（build-artists.yml で漏れていた）
+        pages = (ROOT / '.github/workflows/pages.yml').read_text(encoding='utf-8')
+        listed = re.findall(r'"([^"]+)"', re.search(r'^\s+workflows: \[(.*)\]$', pages, re.M)[1])
+        generators = sorted((ROOT / '.github/workflows').glob('build-*.yml'))
+        self.assertTrue(generators)
+        for path in generators:
+            with self.subTest(workflow=path.name):
+                name = re.search(r'^name: (.+)$', path.read_text(encoding='utf-8'), re.M)[1].strip()
+                self.assertIn(name, listed)
+
+    def test_generators_and_deploy_have_a_time_limit(self):
+        # 既定の6時間だと、応答の遅い WP が共有の concurrency group をふさいで他の生成・公開を止める
+        for path in sorted((ROOT / '.github/workflows').glob('build-*.yml')) + [ROOT / '.github/workflows/pages.yml']:
+            with self.subTest(workflow=path.name):
+                self.assertRegex(path.read_text(encoding='utf-8'), r'\n    timeout-minutes: \d+\n')
+
+    def test_deploy_is_retried_once(self):
+        # deploy-pages はアップロード直後に成果物を見つけられず失敗することがある（2026-11 に9日で7回）
+        pages = (ROOT / '.github/workflows/pages.yml').read_text(encoding='utf-8')
+        self.assertEqual(pages.count('uses: actions/deploy-pages@'), 2)
+        first = pages.split('id: deployment\n', 1)[1].split('\n      - ', 1)[0]
+        self.assertIn('continue-on-error: true', first)
+        self.assertIn("steps.deployment.outcome == 'failure'", pages.split('id: deployment_retry', 1)[0].rsplit('- name:', 1)[1])
+
     def test_generators_keep_pending_runs_and_checkout_latest_branch(self):
-        for workflow in ('build-works.yml', 'build-columns.yml', 'build-lp-cases.yml'):  # rank-tracker.yml は不可侵領域のため対象外
+        for workflow in ('build-works.yml', 'build-columns.yml', 'build-lp-cases.yml', 'build-artists.yml'):  # rank-tracker.yml は不可侵領域のため対象外
             with self.subTest(workflow=workflow):
                 source = (ROOT / '.github/workflows' / workflow).read_text(encoding='utf-8')
                 concurrency = re.search(r'^concurrency:\n((?: {2}[^\n]+\n)+)', source, re.M)[1]

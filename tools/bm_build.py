@@ -22,6 +22,19 @@ _pending = ContextVar("build_outputs", default=None)
 FETCH_ATTEMPTS = 3
 FETCH_RETRY_DELAY = 2  # seconds; doubles on each retry
 
+# cms.contentsx.jp の前の nginx は /contentsx/v1/* を s-maxage=600 で保持し、保存しても消さない
+# （WP プラグインの README。ブラウザと同じ URL で取ると、保存から10分以内のビルドが古い一覧で公開する）。
+# キャッシュのキーにはクエリが入る（2026-11-29 確認: 新しい _cb は MISS）ので、実行ごとに変わる _cb を付ける。
+# すでに _cb を付けている呼び出し（build-lp-cases.py）はそのまま
+_CACHE_BUSTER = str(int(time.time()))
+
+
+def bypass_api_cache(url):
+    """WP API（API_BASE）の URL に、この実行に固有の _cb を付ける。それ以外の URL は変えない。"""
+    if not url.startswith(API_BASE + "/") or re.search(r"[?&]_cb=", url):
+        return url
+    return url + ("&" if "?" in url else "?") + "_cb=" + _CACHE_BUSTER
+
 
 def _is_transient(error):
     """Timeouts, connection failures, 429 and 5xx; other HTTP errors are final."""
@@ -32,7 +45,7 @@ def _is_transient(error):
 
 def fetch_json(url, timeout=30, user_agent="BizManga-Builder/1.0"):
     """Fetch JSON, retrying transient failures so one blip does not fail a build."""
-    request = urllib.request.Request(url, headers={"User-Agent": user_agent})
+    request = urllib.request.Request(bypass_api_cache(url), headers={"User-Agent": user_agent})
     for attempt in range(1, FETCH_ATTEMPTS + 1):
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:

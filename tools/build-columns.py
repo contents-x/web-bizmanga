@@ -28,7 +28,7 @@ from bm_build import (
     fetch_json, output_batch, remove_file, render_template,
     replace_block, require_records, script_json, write_text,
 )
-from bm_content import COLUMNS_API, column_modified_ymd, make_slug
+from bm_content import COLUMNS_API, column_modified_ymd, fetch_all_columns, make_slug
 from bm_html import _Sanitizer
 from bm_pricing import normalize_price_html, normalize_price_text, write_browser_script
 
@@ -99,7 +99,8 @@ def sanitize_content_html(raw):
 
 
 def fetch_columns():
-    return require_records(fetch_json(API_LIST), label="columns")
+    # 全ページを取る（1ページ目だけだと 101 件目以降のページを「古いファイル」として消してしまう。bm_content.fetch_all_columns）
+    return require_records(fetch_all_columns(fetch_json), label="columns")
 
 
 def fetch_column_detail(col_id):

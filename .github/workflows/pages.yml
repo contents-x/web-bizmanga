@@ -12,7 +12,7 @@ on:
   # 自動ビルド（GITHUB_TOKEN での push）は上の push を起動しない（GitHub の仕様）ので、完了でもデプロイする。
   # 本番のファイルを書き換える自動ビルドを新しく足したら、ここにも足す
   workflow_run:
-    workflows: ["Build column static pages", "Build LP cases (static injection)", "Build works static pages"]
+    workflows: ["Build column static pages", "Build LP cases (static injection)", "Build works static pages", "Build artists page"]
     types: [completed]
 
 permissions:
@@ -30,8 +30,9 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check that Pages is set to deploy from GitHub Actions
         id: mode
@@ -68,7 +69,20 @@ jobs:
         with:
           path: '_site'
 
+      # actions/deploy-pages はアップロード直後に成果物を見つけられず失敗することがある
+      # （"No artifacts named github-pages"。2026-11-20〜27 の9日間で7回。アップロード自体は成功している）。
+      # GitHub 側の一時的なずれなので、失敗したら少し待ってもう一度だけデプロイする（2回目も失敗ならジョブは失敗）
       - name: Deploy to GitHub Pages
         if: steps.mode.outputs.deploy == 'true'
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Wait before retrying the deploy
+        if: steps.mode.outputs.deploy == 'true' && steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - name: Deploy to GitHub Pages (retry)
+        if: steps.mode.outputs.deploy == 'true' && steps.deployment.outcome == 'failure'
+        id: deployment_retry
         uses: actions/deploy-pages@v4
