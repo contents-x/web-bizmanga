@@ -268,6 +268,14 @@ def build_detail_page(w, template, all_works=()):
         og_image = f"{SITE}/material/images/og/works/{slug}.webp"
     else:
         og_image = thumb or f"{SITE}/material/images/og/og-index.webp"
+    # og:image:width/height は 1200x630 の専用OG画像・サイト共通OG画像のときだけ出す。漫画の1ページ目
+    # （縦長・例 3375x4219）に 1200x630 と申告すると SNS のカードが不自然に切り抜かれる（2026-11-29 時点で15作品）。
+    # 寸法を出さなければ、SNS 側が画像の実寸を読む
+    if og_image != thumb:
+        og_image_size = ('  <meta property="og:image:width" content="1200">\n'
+                         '  <meta property="og:image:height" content="630">\n')
+    else:
+        og_image_size = ""
 
     # === 「この事例について」セクション: クライアント・媒体・期間を文章化 ===
     media_list = w.get("media") or []
@@ -366,6 +374,7 @@ def build_detail_page(w, template, all_works=()):
         "{{thumbnail_width}}": str(hero_width),
         "{{thumbnail_height}}": str(hero_height),
         "{{og_image}}": esc(og_image),
+        "{{og_image_size}}": og_image_size,
         "{{category}}": esc(category),
         "{{pages_count}}": esc(pages_count),
         "{{period}}": esc(period),

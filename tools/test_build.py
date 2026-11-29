@@ -646,6 +646,20 @@ class StaticBuildIssue86Tests(unittest.TestCase):
                 with self.subTest(page=source.name, link=link):
                     self.assertTrue(exists(link), f'{source.name} links to a missing page: {link}')
 
+    def test_og_image_size_is_declared_only_for_1200x630_images(self):
+        # 専用OG画像が無い作品は漫画の1ページ目（縦長）を使うので、1200x630 と申告しない
+        works = module('build-works.py')
+        template = works.TEMPLATE_PATH.read_text(encoding='utf-8')
+        page = 'https://cms.contentsx.jp/wp-content/uploads/2026/10/sample-01.webp'
+        without = works.build_detail_page({'id': 'no-og-image-sample', 'title_ja': 'S', 'gallery': [page]}, template)
+        self.assertIn(f'<meta property="og:image" content="{page}">', without)
+        self.assertNotIn('og:image:width', without)
+        with_og = next(p.stem for p in (ROOT / 'material/images/og/works').glob('*.webp'))
+        built = works.build_detail_page({'id': with_og, 'title_ja': 'S', 'gallery': [page]}, template)
+        self.assertIn('<meta property="og:image:width" content="1200">', built)
+        self.assertIn('<meta property="og:image:height" content="630">', built)
+        self.assertNotIn('{{', built)
+
     def test_work_page_text_skips_missing_period_and_pages(self):
         # WP に納期・ページが無い作品で「約—の制作期間」「全—ページ構成」と出ていた（2026-11-29 時点で12作品）
         works = module('build-works.py')
