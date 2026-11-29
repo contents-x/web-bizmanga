@@ -627,6 +627,26 @@ class StaticBuildIssue86Tests(unittest.TestCase):
         hero = re.search(r'<div class="bm-work-detail-thumb">\s*(<img[^>]*>)', page)[1]
         self.assertIn('width="192" height="300"', hero)
 
+    def test_work_page_text_skips_missing_period_and_pages(self):
+        # WP に納期・ページが無い作品で「約—の制作期間」「全—ページ構成」と出ていた（2026-11-29 時点で12作品）
+        works = module('build-works.py')
+        template = works.TEMPLATE_PATH.read_text(encoding='utf-8')
+        cases = (
+            ({'gallery': ['https://example.test/1.webp'] * 8, 'spec': {'period': '3週間'}},
+             ['全8ページ構成', '約3週間の制作期間']),
+            ({'gallery': ['https://example.test/1.webp'] * 8}, ['全8ページ構成']),
+            ({'spec': {'period': '3週間'}}, ['約3週間の制作期間']),
+            ({}, []),
+        )
+        for client in ('', 'サンプル社'):
+            for extra, expected in cases:
+                with self.subTest(client=client, extra=extra):
+                    page = works.build_detail_page(dict(extra, id='sample', title_ja='Sample', client=client), template)
+                    about = re.search(r'<h2>この事例について</h2>\s*<p>(.*?)</p>', page, re.S)[1]
+                    self.assertNotIn('—', about)
+                    for phrase in expected:
+                        self.assertIn(phrase, about)
+
     def test_templates_match_root_pages(self):
         def csp(text):
             return re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', text)[1]

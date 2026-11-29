@@ -621,7 +621,8 @@ BizManga には**目的の異なる2種類の作品URL**が並列で存在する
 | `/works` | `js/bm-works-page.js` |
 | `/works/category/{slug}` | `js/bm-work-modal.js`（本対応で新設） |
 
-**`/works` のカード（2026-10-15 Issue #85）:** 静的カード（`build-works.py` の `build_card`）も、WP 取得後に `js/bm-works-page.js` が描き直すカード（20件ずつのページ送り）も、中身を `<a class="bm-works-card-link" href="/works/{id}">` で包む。普通のクリックは `preventDefault()` してモーダル、Cmd/Ctrl/Shift+クリック・中クリックはリンク本来の動き（新しいタブ・ウィンドウで個別ページ。判定は `bm-work-modal.js` と同じ）。以前は描き直したカードにリンクが無く、新しいタブで開けなかった。`show_site` が `bizmanga` だけの作品は静的な個別ページが無いので、リンク先は「詳細を見る」と同じく 404 ページ経由で `/biz-library?manga={id}` になる
+**`/works` のカード（2026-10-15 Issue #85）:** 静的カード（`build-works.py` の `build_card`）も、WP 取得後に `js/bm-works-page.js` が描き直すカード（20件ずつのページ送り）も、中身を `<a class="bm-works-card-link" href="/works/{id}">` で包む。普通のクリックは `preventDefault()` してモーダル、Cmd/Ctrl/Shift+クリック・中クリックはリンク本来の動き（新しいタブ・ウィンドウで個別ページ。判定は `bm-work-modal.js` と同じ）。以前は描き直したカードにリンクが無く、新しいタブで開けなかった。`show_site` が `bizmanga` だけの作品は静的な個別ページが無いので、リンク先は「詳細を見る」と同じく 404 ページ経由で `/biz-library?manga={id}` になる。
+初期表示は静的カードだけ（2026-11-29 に手書きの予備データ `FALLBACK_WORKS` を撤去。題名・ページ数・カテゴリが WP と違い、モーダルの「客先コメント」に実際のコメントではない仮の文を出していた）。WP のデータが届くまでは絞り込み・ページ送りを出さず、カードを押すと個別ページ `/works/{id}` を開く
 
 **`js/bm-work-modal.js`（静的ページ用の汎用モーダル）:**
 - 作品データは `<script type="application/json" id="bmWorksModalData">` からビルド時同梱で読む（カテゴリページはWP APIを読み込まないため。`build_category_works_json()` が生成、gallery は5枚まで）
@@ -1016,6 +1017,8 @@ WordPress 側の保守などで止めたいときに、**`js/bm-wp-config.js` �
 - **PCデフォルト**: spread
 - **SPデフォルト**: vertical
 - **ページ送り**: `waitForImage()` で画像読込完了を待ってからクリック解放
+- **縦読みの読み込み（2026-11-29 / Issue #114）**: 開いた瞬間に全ページを取りにいっていた（30ページ 14.1MB を3秒で取得）。原因は2つ: ①本文の画像が読み込み前は高さ0（`.modal-manga img` は `content-visibility:auto`）で、全ページが画面内と見なされ lazy が効かない ②サムネイル列（本文と同じ原寸画像）が即時読込。対策: `openManga()` が測った1ページ目の実寸（`data.pageWidth/pageHeight`）で各ページに `aspect-ratio: auto W / H` を付けて高さを確保し、サムネイルも `loading="lazy"` にする。スマホで開いて6秒で 7/30 ページ
+- **見開きとスマホ1ページ表示の番号**: `spreadIndexOfPage()`（0始まりのページ → `Math.floor(page / 2)`）で変換し、`showSpread()` がスマホ側の番号（`currentMobilePage`）もそろえる。以前は `Math.ceil` で偶数ページが次の見開きに化け、PC の見開き中に窓の大きさが変わると1ページ目に戻っていた（2026-11-29）
 - **先読み（2026-10 / Issue #84）**: 開いた直後（`openManga()`）とカードのホバーで最大4ページを先読みする。**作品のページ数を超えて読まない**（`Math.min(4, data.pages)`。ページ数は登録時にギャラリー枚数へ直してある）。以前は開いた直後に必ず2ページ目を読み、1ページの作品で存在しない `02.webp` が 404 になっていた
 - **書庫グリッドのページ送り**（18件/ページ、`updateGridPagination()`）: 端の「‹ Previous」「Next ›」は `disabled` 属性で止める（見た目は従来の `.disabled` クラス）。class だけだとマウスは止まってもキーボードの Enter で押せ、ページが 0 や総ページ数+1 になってグリッドが空になっていた（2026-10 / Issue #84）。押されたときもページ番号は 1〜総ページ数に収める
 - **フッター（biz-library）**: 背景 `#222` に文字 `#aaa`（リンク）/ `#999`（会社情報）/ `#8f8f8f`（コピーライト）、いずれも 4.5:1 以上。2026-05-14 の灰色→`#000` 一括置換で黒地に黒文字になっていたのを 2026-10 に戻した（Issue #84）。⚠️ 灰色の一括置換をするときは背景が暗い箇所を除外する
@@ -1184,6 +1187,7 @@ Google検索結果のタイトル/サイト名/ディスクリプションがmet
   - `text-wrap: pretty` — Chrome 117+/Safari 17.4+/Firefox 121+ が末尾孤立文字を自動回避
   - `line-break: strict` — Japanese 伝統的禁則（句読点などの行頭禁止）
   - `word-break: auto-phrase` — Chrome 119+ のフレーズ認識改行（対応ブラウザのみ progressive enhancement）
+- `js/bm-kinsoku.js` の「」の改行禁止は、枠に収まるものだけにする（2026-11-29。40文字の引用がコラム一覧のカードから最大216pxはみ出していた。Web フォントの読み込み後と画面幅の変化で測り直す）
 
 ### 2026-04-20 コラム一覧ページ Hero テキストオーバーレイ化
 

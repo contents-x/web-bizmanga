@@ -55,7 +55,7 @@
   var USED_BY = {
     // BM_HERO_WORKS_DATA: bm-hero.js（Hero マーキー）
     heroWorks: '#bmHeroWorksBg',
-    // BM_WORKS_DATA: bm-works-page.js / bm-works.js / bm-work-modal.js、Hero とホームギャラリーの予備
+    // BM_WORKS_DATA: bm-works-page.js / bm-work-modal.js、Hero とホームギャラリーの予備
     works: '#bmHeroWorksBg, #bmGalleryGridManga, #bmGalleryGridWebtoon, #bmWorksGrid, .bm-works-card[data-work-id]',
     // BM_NEW_WORKS_DATA: bm-home.js（ホームギャラリー）
     newWorks: '#bmGalleryGridManga, #bmGalleryGridWebtoon',

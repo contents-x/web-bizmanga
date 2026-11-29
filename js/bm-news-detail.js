@@ -42,7 +42,11 @@ document.addEventListener('DOMContentLoaded', async function() {
           var heroImg = document.getElementById('newsHeroImg');
           // 詳細ページ用: image_mode_detail を優先
           var mode = data.image_mode_detail || data.image_mode || 'contain';
-          if (mode === 'crop') {
+          // 切り抜き表示の背景画像は、一覧（bm-wp-api.js）と同じく自社ドメインの URL だけを使い、CSS の url("…") に
+          // 引用符付きで入れる（以前は WP の値をそのまま url(…) に連結していて、ファイル名に「(」「)」や空白がある
+          // 画像は表示されず、安全化も通っていなかった）。使えない URL なら通常の画像表示にする
+          var cropSrc = (window.bmSanitize && window.bmSanitize.url) ? window.bmSanitize.url(data.thumbnail) : '';
+          if (mode === 'crop' && cropSrc) {
             var w = parseFloat(data.image_crop_w_detail || data.image_crop_w) || 100;
             var h = parseFloat(data.image_crop_h_detail || data.image_crop_h) || 100;
             var x = parseFloat(data.image_crop_x_detail || data.image_crop_x) || 0;
@@ -55,7 +59,7 @@ document.addEventListener('DOMContentLoaded', async function() {
             cropEl.style.cssText =
               'width:100%;max-width:720px;' +
               'aspect-ratio:' + (w / h).toFixed(4) + ';' +
-              'background-image:url(' + data.thumbnail + ');' +
+              'background-image:url("' + cropSrc.replace(/["\\\r\n]/g, '') + '");' +
               'background-size:' + (10000 / w).toFixed(2) + '% auto;' +
               'background-position:' +
                 ((100 - w > 0) ? (x / (100 - w) * 100).toFixed(2) + '%' : '50%') + ' ' +

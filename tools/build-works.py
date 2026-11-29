@@ -272,17 +272,36 @@ def build_detail_page(w, template, all_works=()):
     # === 「この事例について」セクション: クライアント・媒体・期間を文章化 ===
     media_list = w.get("media") or []
     media_phrase = "・".join(media_list[:5]) if media_list else "Web・印刷物"
-    pages_num = work_page_count(w) or "—"
+    pages_num = work_page_count(w)
+    # ページ数・制作期間が WP に無い作品は、その部分を文章に入れない
+    # （以前は「—」をそのまま入れて「約—の制作期間」「全—ページ構成」になっていた。2026-11-29 時点で12作品）
+    has_period = period != "—"
     if client:
+        if pages_num and has_period:
+            build_phrase = f"全{esc(pages_num)}ページ構成で、約{esc(period)}の制作期間を経て納品しました。"
+        elif pages_num:
+            build_phrase = f"全{esc(pages_num)}ページ構成で納品しました。"
+        elif has_period:
+            build_phrase = f"約{esc(period)}の制作期間を経て納品しました。"
+        else:
+            build_phrase = ""
         about_body = (
             f"本作品は{esc(client)}様向けに制作した{esc(category)}マンガです。"
-            f"全{esc(pages_num)}ページ構成で、約{esc(period)}の制作期間を経て納品しました。"
+            f"{build_phrase}"
             f"納品後は{esc(media_phrase)}など複数媒体で展開いただき、ターゲット読者への訴求力強化に貢献しています。"
         )
     else:
+        if pages_num and has_period:
+            build_phrase = f"全{esc(pages_num)}ページ構成・約{esc(period)}の制作期間で完成させ、"
+        elif pages_num:
+            build_phrase = f"全{esc(pages_num)}ページ構成で完成させ、"
+        elif has_period:
+            build_phrase = f"約{esc(period)}の制作期間で完成させ、"
+        else:
+            build_phrase = ""
         about_body = (
             f"本作品は{esc(category)}用途で制作したビジネスマンガ事例です。"
-            f"全{esc(pages_num)}ページ構成・約{esc(period)}の制作期間で完成させ、"
+            f"{build_phrase}"
             f"{esc(media_phrase)}など複数媒体での展開を想定した設計になっています。"
         )
     about_section = (

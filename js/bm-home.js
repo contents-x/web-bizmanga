@@ -13,10 +13,12 @@
   if (!gridManga && !gridWebtoon) return;
 
   // ===== フォールバック用データ (sitemap除外作品は載せない) =====
+  // WP の /works-new?site=bizmanga（ギャラリーに出す作品）にある作品だけを、WP と同じ題名・副題で載せる。
+  // 2026-11-29: 「施工会社紹介・8P」（実際は「瀬古恭介 始まりのものがたり」・30P）と、ギャラリーから外した
+  // life-buzfes が載っていたので WP の値に合わせた
   var FALLBACK_WORKS = [
-    { id: 'ichinohe-home', title_ja: '一戸ホーム', pages: 22, added: '2026-03-12' },
-    { id: 'seko', title_ja: '施工会社紹介', pages: 8, added: '2026-03-05' },
-    { id: 'life-buzfes', title_ja: 'ライフバズフェス', pages: 8, added: '2026-02-28' }
+    { id: 'ichinohe-home', title_ja: '一戸ホーム', subtitle_ja: '営業マンガ', pages: 22, added: '2026-03-27' },
+    { id: 'seko', title_ja: '瀬古恭介 始まりのものがたり', subtitle_ja: '紹介マンガ', pages: 30, added: '2026-03-27' }
   ];
 
   var allWorksData = [];

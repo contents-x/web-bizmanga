@@ -2,7 +2,7 @@
  * BizManga 日本語禁則処理 (JS)
  *
  * 対象セレクタ内のテキストについて以下を適用:
- *  1. 「...」『...』 の内側を改行禁止 (nowrap spanで包む)
+ *  1. 「...」『...』 の内側を改行禁止 (nowrap spanで包む。枠に収まらない長さのものは折り返しを許す)
  *  2. 末尾2文字を word joiner (U+2060) で結合し、1文字孤立を防止
  *
  * CSS の text-wrap: balance/pretty だけでは防げない日本語特有の
@@ -92,11 +92,34 @@
     lastNode.nodeValue = t.slice(0, trimmed.length - 2) + newLastTwo + t.slice(trimmed.length);
   }
 
+  /** 枠より長い「...」は nowrap のままだと枠からはみ出す（コラム一覧のカードで 40 文字の引用が
+      幅 360px の画面で 216px はみ出していた。2026-11-29）。枠に収まらないものだけ折り返しを許す。
+      幅は Web フォントの読み込み・画面幅の変化で変わるので、そのたびに測り直す */
+  function fitQuotes(el) {
+    var spans = el.querySelectorAll(".bm-kinsoku-nobr");
+    if (!spans.length) return;
+    var cs = getComputedStyle(el);
+    var avail = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    if (!(avail > 0)) return; // 非表示（幅0）のときは測れないので触らない
+    Array.prototype.forEach.call(spans, function (span) {
+      span.style.whiteSpace = "nowrap";
+      if (span.getBoundingClientRect().width > avail) span.style.whiteSpace = "normal";
+    });
+  }
+
+  var appliedEls = [];
+
   function apply(el) {
     if (!el || el[FLAG]) return;
     protectQuotes(el);
     joinTailChars(el);
     el[FLAG] = true;
+    appliedEls.push(el);
+    fitQuotes(el);
+  }
+
+  function refit() {
+    appliedEls.forEach(fitQuotes);
   }
 
   function run() {
@@ -104,7 +127,14 @@
       var els = document.querySelectorAll(sel);
       Array.prototype.forEach.call(els, apply);
     });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
   }
+
+  var refitTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(refitTimer);
+    refitTimer = setTimeout(refit, 150);
+  }, { passive: true });
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", run);

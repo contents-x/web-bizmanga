@@ -3722,49 +3722,6 @@ a.bm-news-thumb:hover .bm-news-thumb-crop { transform: scale(1.05); }
 .bm-footer-parent:hover { text-decoration: underline; }
 
 /* ============================================
-   Manga Viewer (Modal) — simple scroll viewer
-   ============================================ */
-.bm-viewer-overlay {
-  display: none;
-  position: fixed; inset: 0;
-  z-index: 9999;
-  background: rgba(0,0,0,0.92);
-  align-items: center; justify-content: center;
-}
-.bm-viewer-overlay.active { display: flex; }
-.bm-viewer {
-  position: relative;
-  width: 100%; height: 100%;
-  overflow: hidden;
-}
-.bm-viewer-close {
-  position: fixed; top: 16px; right: 16px;
-  z-index: 10001;
-  width: 44px; height: 44px;
-  border-radius: 50%;
-  background: rgba(var(--bm-accent-rgb), 0.85);
-  border: none;
-  color: #fff; font-size: 24px;
-  cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  transition: background 0.3s;
-}
-.bm-viewer-close:hover {
-  background: var(--bm-accent);
-}
-.bm-viewer-scroll {
-  width: 100%; height: 100%;
-  overflow-y: auto;
-  display: flex; flex-direction: column;
-  align-items: center;
-  padding: 60px 0 40px;
-}
-.bm-viewer-scroll img {
-  width: 100%; max-width: 720px;
-  display: block;
-}
-
-/* ============================================
    Works Page (works.html)
    ============================================ */
 .bm-works-page {
