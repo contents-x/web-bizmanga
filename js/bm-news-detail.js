@@ -31,8 +31,10 @@ document.addEventListener('DOMContentLoaded', async function() {
 
         document.getElementById('newsDate').textContent = data.date || '';
 
+        // タグの無いお知らせでは枠ごと隠す（中身が空でも .bm-news-detail-tag の枠と背景が描かれていた。一覧〈bm-wp-api.js〉と同じく出さない）
         var tagEl = document.getElementById('newsTag');
         tagEl.textContent = data.tag_ja || '';
+        tagEl.style.display = data.tag_ja ? '' : 'none';
 
         var titleEl = document.getElementById('newsTitle');
         titleEl.textContent = title || '';

@@ -1026,7 +1026,7 @@ body:has(.art-modal.is-open) .bm-fab { display: none !important; }
   position: relative;
   width: 100%;
   max-width: 100%;
-  height: 100dvh;
+  height: 100vh; /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -5447,7 +5447,7 @@ a.bm-news-thumb:hover .bm-news-thumb-crop { transform: scale(1.05); }
     max-height: none;
     overflow-y: visible;
     border-radius: 0;
-    min-height: 100dvh;
+    min-height: 100vh; /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
     min-height: 100dvh;
   }
   .work-detail-left { flex: none; max-width: 100%; }

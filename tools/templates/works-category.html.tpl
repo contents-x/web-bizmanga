@@ -44,7 +44,7 @@
   <meta name="twitter:title" content="{{title_seo}}">
   <meta name="twitter:description" content="{{description}}">
   <meta name="twitter:image" content="{{og_image}}">
-  <meta name="twitter:image:alt" content="{{kw}}制作事例｜ビズマンガ">
+  <meta name="twitter:image:alt" content="{{kw_short}}制作事例｜ビズマンガ">
   <link rel="icon" type="image/png" href="https://contentsx.jp/material/images/logo/bizmanga-icon.png">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#e85500">

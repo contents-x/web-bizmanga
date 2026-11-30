@@ -228,7 +228,7 @@ p{margin:0 0 16px;}
     <!-- Header -->
     <div class="modal-header" id="modalHeader">
       <div class="modal-header-left">
-        <button class="modal-close" id="modalClose">&times;</button>
+        <button class="modal-close" id="modalClose" aria-label="閉じる">&times;</button>
         <button class="view-toggle-btn" id="viewToggle" title="表示切替" style="display:none;">
           <span class="view-toggle-icon" id="viewToggleIcon"></span>
           <span class="view-toggle-label" id="viewToggleLabel"></span>
@@ -266,12 +266,12 @@ p{margin:0 0 16px;}
       <div class="book" id="book">
         <div class="book-page book-page-right" id="pageRight">
           <div class="paper-texture"></div>
-          <img id="imgRight" alt="" role="presentation">
+          <img id="imgRight" alt="">
           <div class="bm-page-spinner"><div class="bm-page-spinner-inner"></div></div>
         </div>
         <div class="book-page book-page-left" id="pageLeft">
           <div class="paper-texture"></div>
-          <img id="imgLeft" alt="" role="presentation">
+          <img id="imgLeft" alt="">
           <div class="bm-page-spinner"><div class="bm-page-spinner-inner"></div></div>
         </div>
         <div class="book-spine" id="bookSpine"></div>
@@ -301,7 +301,7 @@ p{margin:0 0 16px;}
     <div class="bottom-nav" id="bottomNav">
       <button class="nav-btn" id="navPrev" title="次のページ" aria-label="次のページ">&#9664;</button>
       <div class="nav-scrubber-wrap">
-        <input type="range" class="nav-scrubber" id="navScrubber" min="0" max="1" value="0" step="1">
+        <input type="range" class="nav-scrubber" id="navScrubber" min="0" max="1" value="0" step="1" aria-label="ページ移動">
         <div class="nav-thumbnails" id="navThumbs"></div>
       </div>
       <span class="nav-page-info" id="navPageInfo">1 / 8</span>
@@ -310,14 +310,14 @@ p{margin:0 0 16px;}
 
     <!-- Zoom Controls -->
     <div class="modal-zoom-controls" id="modalZoomControls">
-      <button class="modal-zoom-btn" id="modalZoomOut">−</button>
+      <button class="modal-zoom-btn" id="modalZoomOut" aria-label="縮小">−</button>
       <span class="modal-zoom-label" id="modalZoomLabel">100%</span>
-      <button class="modal-zoom-btn" id="modalZoomIn">+</button>
+      <button class="modal-zoom-btn" id="modalZoomIn" aria-label="拡大">+</button>
       <button class="modal-zoom-btn reset" id="modalZoomReset">Reset</button>
     </div>
 
     <!-- Back to Top -->
-    <button class="modal-back-to-top" id="modalBackToTop" title="トップへ戻る">&#9650;</button>
+    <button class="modal-back-to-top" id="modalBackToTop" title="トップへ戻る" aria-label="トップへ戻る">&#9650;</button>
 
     <!-- 最終ページCTA（クライアント公式サイトへ） -->
     <div class="bm-manga-cta" id="mangaCtaOverlay" hidden>

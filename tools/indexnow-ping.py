@@ -8,10 +8,24 @@ import re
 import subprocess
 import sys
 import urllib.request
+from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
 HOST = "bizmanga.contentsx.jp"
 KEY = "d3aa5088bd3c49f988a9c1ead3f8206a"
 KEY_LOCATION = f"https://{HOST}/{KEY}.txt"
+
+ROBOTS_NOINDEX = re.compile(r'<meta\s+name="robots"\s+content="[^"]*\bnoindex\b', re.I)
+
+
+def is_noindex(path):
+    """検索に出さないページ（404.html と、robots に noindex を書いたページ。column-detail・news-detail・embed-viewer など）か。
+    以前はこれらも変わるたびに通知していた（2026-11-30）。消えたページ（ファイルが無い）は、消えたことを知らせるため通知する"""
+    if path == "404.html":
+        return True
+    file = ROOT / path
+    return file.is_file() and bool(ROBOTS_NOINDEX.search(file.read_text(encoding="utf-8", errors="replace")))
+
 
 def get_changed_urls():
     """push の全コミットで変わったファイル → URL に変換"""
@@ -36,6 +50,8 @@ def get_changed_urls():
     for f in out.splitlines():
         f = f.strip()
         if not re.search(r"\.(html|xml|txt)$", f):
+            continue
+        if f.endswith(".html") and is_noindex(f):
             continue
         if f == "index.html":
             urls.append(f"https://{HOST}/")
