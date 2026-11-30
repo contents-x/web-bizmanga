@@ -19,7 +19,7 @@ body {
 }
 
 /* ===== Header / Nav ===== */
-/* ナビスタイルは /shared-nav.css に移動（HP・ビズ書庫で共有） */
+/* ナビ（ヘッダー・ドロワー）のスタイルは css/bizmanga.css の .bm-header 系（全ページ共通） */
 
 /* ===== Page Hero ===== */
 .page-hero {
@@ -69,25 +69,6 @@ body {
   line-height: 2;
   max-width: 650px;
   margin: 0 auto;
-}
-/* 実績カウント */
-.works-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 20px;
-  padding: 8px 20px;
-  background: #fff;
-  border-radius: 50px;
-  font-size: 14px;
-  font-weight: 700;
-  color: #000;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-}
-.works-count-num {
-  font-size: 22px;
-  font-weight: 900;
-  color: #EB5200;
 }
 
 /* ===== Works Section ===== */
@@ -363,19 +344,6 @@ body {
   color: #000;
   margin-bottom: 8px;
 }
-.work-card-tags {
-  display: flex; gap: 8px; flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-.work-tag {
-  display: inline-block;
-  font-size: 11px; font-weight: 600;
-  color: #000;
-}
-.work-tag::before {
-  content: '#';
-  color: #000;
-}
 .work-card-footer {
   display: flex;
   align-items: center;
@@ -592,7 +560,6 @@ body {
   z-index: 1;
   transition: max-width 0.4s ease;
 }
-.modal-manga.wide { max-width: 900px; }
 .modal-manga img {
   width: 100%; display: block;
   margin: 0; padding: 0;
@@ -891,22 +858,6 @@ body {
   transition: filter 0.2s;
 }
 .book-page:hover { filter: brightness(1.02); }
-
-/* Single page (cover or last odd page) */
-.book.single-page {
-  justify-content: center;
-}
-.book.single-page .book-page {
-  border-radius: 2px;
-}
-.book.single-page .book-spine {
-  display: none;
-}
-
-/* Empty page style */
-.book-page.empty {
-  background: #e8e8e8;
-}
 
 /* Paper texture overlay */
 .paper-texture {
@@ -1426,18 +1377,6 @@ body {
   flex-wrap: wrap;
   gap: 16px;
 }
-.footer-logo {
-  display: inline-block;
-  text-decoration: none;
-  flex-shrink: 0;
-}
-.footer-logo-img {
-  height: 48px;
-  min-width: 170px;
-  width: auto;
-  display: block;
-  filter: brightness(10);
-}
 .footer-links {
   display: flex; gap: 24px;
   list-style: none;
@@ -1475,34 +1414,6 @@ body {
 
 /* ===== Responsive ===== */
 @media (max-width: 768px) {
-  .nav-links { display: none; }
-  .nav-links.open {
-    display: flex;
-    flex-direction: column;
-    position: absolute;
-    top: 56px; left: 0; right: 0;
-    background: #fff;
-    padding: 16px 24px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-    gap: 0;
-  }
-  .nav-links.open li { padding: 12px 0; border-bottom: 1px solid #f0f0f0; }
-  .nav-links.open li:last-child { border-bottom: none; padding-top: 16px; }
-  .nav-links.open .nav-dropdown .dropdown-menu {
-    display: block;
-    position: static;
-    transform: none;
-    box-shadow: none;
-    opacity: 1;
-    padding: 4px 0 0 16px;
-    min-width: auto;
-    border-radius: 0;
-  }
-  .nav-links.open .dropdown-menu::before,
-  .nav-links.open .dropdown-menu::after { display: none; }
-  .nav-links.open .dropdown-menu li a { padding: 8px 0; font-size: 12px; }
-  .hamburger { display: flex; }
-  .header-inner { height: 56px; }
   .page-hero { padding: 100px 16px 40px; min-height: 320px; background-position: right 0% top -40%; }
   .page-hero-desc { font-size: 14px; line-height: 1.7; }
   .works-section { padding: 28px 12px 48px; }

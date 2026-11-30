@@ -154,10 +154,9 @@ a { text-decoration: none; color: inherit; transition: color 0.3s, opacity 0.3s;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  /* ロゴ横潰れ防止のため狭幅では間隔を詰める（お問い合わせ非表示は下部の
-     @media 768 ブロックで実施）。ロゴ高さも少し下げて 320px 端末でも収める */
-  .bm-header-inner { gap: 10px; padding: 0 14px; }
-  .bm-header-right { gap: 6px; }
+  /* 狭幅ではロゴ高さを少し下げて 320px 端末でも収める（お問い合わせ非表示は下部の @media 768 ブロックで実施）。
+     ここにあった .bm-header-inner / .bm-header-right の間隔の指定は、後ろの基本ルールと 1100px 以下のルールに上書きされて
+     効いていなかったので 2026-11-30 に削除（実際の値は gap 12px・padding 0 12px のまま。SPEC §6.1c） */
   .bm-header-inner .bm-logo-img { height: 33px; }
 }
 .bm-header.scrolled {
@@ -2714,7 +2713,7 @@ a.bm-news-thumb:hover .bm-news-thumb-crop { transform: scale(1.05); }
   grid-column: 1;
   grid-row: 1 / span 2;
   align-self: start;
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: system-ui, sans-serif;
   font-size: clamp(40px, 5.2vw, 72px);
   font-weight: 900;
   color: var(--bm-accent);
@@ -6075,7 +6074,6 @@ html[lang="ja"] p,
    bm-fuwa: 汎用「ふわふわスクロール」ユーティリティ
    - data-fuwa: スクロールで下から弾むように出現
    - data-fuwa-float: 出現後も上下にゆっくり浮遊
-   - data-fuwa-parallax="0.3": スクロール時にパララックス
    - body[data-fuwa-auto]: 自動モード（主要要素を一括 opt-in）
    bm-fuwa.js とセットで動作
    ============================================================ */
@@ -6109,8 +6107,7 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   [data-fuwa],
-  [data-fuwa-float],
-  [data-fuwa-parallax] {
+  [data-fuwa-float] {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

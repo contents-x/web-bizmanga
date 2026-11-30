@@ -96,29 +96,7 @@ html, body {
     /* 最後の文言（NO PAGES・一時停止・取り直しをあきらめた）では読み込み中の印を出さない */
     .loading.is-final::after { display: none; }
 
-    /* ============ 手動操作UI (manual=1): 矢印 / タップゾーン / 操作ガイド ============ */
-    /* 縦読み: 上下矢印（最下部ガイドバーの上に配置） */
-    .ev-nav {
-      position: fixed;
-      z-index: 60;
-      width: 40px; height: 40px;
-      padding: 0;
-      border: none;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.94);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
-      color: #e85500;
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      transition: background 0.15s ease, transform 0.12s ease;
-    }
-    .ev-nav svg { width: 22px; height: 22px; }
-    .ev-nav:active { background: #fff; transform: scale(0.9); }
-    .ev-nav[disabled] { opacity: 0.3; pointer-events: none; cursor: default; }
-    .ev-nav--up   { right: 8px; bottom: 94px; }
-    .ev-nav--down { right: 8px; bottom: 48px; }
-
+    /* ============ 手動操作UI (manual=1): タップゾーン ============ */
     /* 横読み: 画面の左右半分タップでページ送り（左=次 / 右=前） */
     .ev-tap {
       position: fixed;

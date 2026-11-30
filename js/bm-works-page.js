@@ -51,9 +51,8 @@
   var currentFilterCategory = null;
 
   // ===== 静的ビルドカード検出 =====
-  // build-works.py で事前レンダリングされた静的カードが存在する場合、
-  // 初回レンダリングではそれを温存し、click→モーダル のハンドラだけ付与する。
-  // フィルター操作が起きたら通常の動的レンダリングに切り替わる。
+  // build-works.py で事前レンダリングされた静的カードがあれば、初期表示（下の「初期表示」）ではクリック→モーダルの
+  // ハンドラだけ付ける。WP のデータが届いたら一覧を作り直す（bm-data-ready）。
   function hasStaticCards() {
     return !!grid.querySelector('[data-build-static]');
   }
@@ -77,22 +76,12 @@
       bindCardClick(card, workId);
     });
   }
-  var staticHydrated = false;
 
   // ===== カード生成 =====
   function renderWorks(works, filterCategory, page) {
     currentAllWorks = works;
     currentFilterCategory = filterCategory;
     currentPage = page || 1;
-
-    // 初回かつ静的カード存在 & フィルター未適用 → 静的カードを温存
-    if (!staticHydrated && hasStaticCards() && !filterCategory) {
-      hydrateStaticCards();
-      staticHydrated = true;
-      buildFilter(works, filterCategory);
-      buildPagination(works.length, currentPage);
-      return;
-    }
 
     var filtered = works;
     if (filterCategory && filterCategory !== 'すべて') {
@@ -454,10 +443,7 @@
   // 以前はここで手書きの5作品（FALLBACK_WORKS）を使っていたが、題名・ページ数・カテゴリが WP と違い、
   // モーダルの「客先コメント」にお客様の実際のコメントではない仮の文を出していたので撤去した（2026-11-29）。
   // 絞り込み・ページ送りも、WP に無いカテゴリ（プロモーション・創業ストーリー・その他）で5件分作られていた
-  if (hasStaticCards()) {
-    hydrateStaticCards();
-    staticHydrated = true;
-  }
+  if (hasStaticCards()) hydrateStaticCards();
 
   // ===== WP APIデータ到着時に再構築 =====
   window.addEventListener('bm-data-ready', function() {
