@@ -6,13 +6,22 @@
     <description>ビジネス漫画制作のビズマンガが発信する、採用・営業・研修・BtoBマーケなどのマンガ活用ノウハウ・事例・業界動向。</description>
     <language>ja</language>
     <copyright>© Contents X 株式会社</copyright>
-    <lastBuildDate>Thu, 26 Nov 2026 09:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Mon, 30 Nov 2026 09:00:00 +0900</lastBuildDate>
     <atom:link href="https://bizmanga.contentsx.jp/feed.xml" rel="self" type="application/rss+xml" />
     <image>
       <url>https://contentsx.jp/material/images/logo/bizmanga-logo.webp</url>
       <title>ビズマンガ</title>
       <link>https://bizmanga.contentsx.jp/</link>
     </image>
+    <item>
+      <title>品質教育資料の作り方｜改訂頻度で決める形式と漫画にする4場面</title>
+      <link>https://bizmanga.contentsx.jp/column/quality-education-materials</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/quality-education-materials</guid>
+      <pubDate>Mon, 30 Nov 2026 09:00:00 +0900</pubDate>
+      <category>社内</category>
+      <description>品質教育資料を、改訂頻度と判断の有無で手順書・写真・動画・漫画に分ける方法を解説。ISO 9001:2026で求められた品質文化の認識を伝える4つの場面と、漫画で描く範囲、10ページの費用目安までまとめました。</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/11/quality-education-materials-header-1024x576.webp" type="image/webp" />
+    </item>
     <item>
       <title>企業キャラクターの成功例を3つの仕事で読む｜BtoBの始め方</title>
       <link>https://bizmanga.contentsx.jp/column/corporate-character-success</link>
@@ -273,15 +282,6 @@
       <category>BtoB戦略</category>
       <description>「チラシ 漫画」というキーワードで情報を集めている方は、おそらくこんな状況ではないでしょうか。展示会で配ったチラシが思う…</description>
       <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/ヘッダー-1-1024x576.webp" type="image/webp" />
-    </item>
-    <item>
-      <title>マンガの特徴を構造から解剖｜BtoB活用で効く3つの強みとは</title>
-      <link>https://bizmanga.contentsx.jp/column/btob-manga-features</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/btob-manga-features</guid>
-      <pubDate>Fri, 01 May 2026 09:00:00 +0900</pubDate>
-      <category>BtoB戦略</category>
-      <description>情報があふれる時代に、伝えたいことが伝わらない──そんな課題感から、コンテンツの新しい選択肢としてマンガに注目し始めた経…</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/マンガ-特徴-ヘッダーイラスト-1024x576.webp" type="image/webp" />
     </item>
   </channel>
 </rss>
