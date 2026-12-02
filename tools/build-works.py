@@ -283,7 +283,8 @@ def build_detail_page(w, template, all_works=()):
     pages_num = work_page_count(w)
     # ページ数・制作期間が WP に無い作品は、その部分を文章に入れない
     # （以前は「—」をそのまま入れて「約—の制作期間」「全—ページ構成」になっていた。2026-11-29 時点で12作品）
-    has_period = period != "—"
+    # WP に「-」や空白だけが入っている作品も未入力として扱う（コメント欄の判定と揃える）
+    has_period = period.strip() not in ("", "—", "-")
     if client:
         if pages_num and has_period:
             build_phrase = f"全{esc(pages_num)}ページ構成で、約{esc(period)}の制作期間を経て納品しました。"
