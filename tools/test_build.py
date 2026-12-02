@@ -476,6 +476,15 @@ class BuildTests(unittest.TestCase):
             indexnow.get_changed_urls()
             self.assertEqual(git.call_args.args[0][1], 'ls-tree')
 
+    def test_indexnow_skips_pages_kept_out_of_search(self):
+        # 404.html と robots に noindex を書いたページ（column-detail・embed-viewer など）は通知しない。消えたページは通知する
+        indexnow = module('indexnow-ping.py')
+        changed = '404.html\ncolumn-detail.html\nembed-viewer.html\npricing.html\ncolumn/gone-article.html\n'
+        with patch.dict('os.environ', {'INDEXNOW_BEFORE': 'a' * 40, 'INDEXNOW_AFTER': 'b' * 40}), \
+                patch.object(indexnow.subprocess, 'check_output', return_value=changed):
+            self.assertEqual(indexnow.get_changed_urls(), [
+                'https://bizmanga.contentsx.jp/pricing', 'https://bizmanga.contentsx.jp/column/gone-article'])
+
     def test_missing_artists_page_does_not_publish_data(self):
         artists = module('build-artists.py')
         with tempfile.TemporaryDirectory() as directory:
@@ -676,18 +685,26 @@ class StaticBuildIssue86Tests(unittest.TestCase):
     def test_root_pages_and_llms_txt_link_only_to_existing_pages(self):
         # 消えたコラム（WP で slug を変えると自動ビルドが旧ページを消す）への内部リンクが、手書きのページと
         # llms.txt に残っていた（/column/btob-manga-cvr-strategy ほか。2026-11-29 に削除・付け替え）。
-        # check-site.py は script/stylesheet しか見ないので、ここでリンク先のファイルがあることを確かめる
-        def exists(path):
-            path = path.split('#')[0].split('?')[0]
-            if path in ('', '/'):
-                return True
-            rel = path.lstrip('/')
-            return any((ROOT / c).is_file() for c in (rel, rel + '.html', rel.rstrip('/') + '/index.html'))
+        # check-site.py は script/stylesheet しか見ないので、ここでリンク先のファイルがあることを確かめる。
+        # 「ある」は公開されるファイル（tools/build-site-artifact.py の is_public）だけ。リポジトリにあっても公開しない
+        # ファイル（tools/・docs/・*.md）へのリンクは本番で 404 になる。解決は GitHub Pages と同じ（test_site_artifact.resolves）
+        artifact = module('build-site-artifact.py')
 
-        for source in sorted(ROOT.glob('*.html')) + [ROOT / 'llms.txt']:
+        def exists(path):
+            p = path.split('#')[0].split('?')[0].lstrip('/')
+            candidates = [p + 'index.html'] if p == '' or p.endswith('/') else [p, p + '.html', p + '/index.html']
+            return any((ROOT / c).is_file() and artifact.is_public(c) for c in candidates)
+
+        self.assertTrue((ROOT / 'SPEC.md').is_file())
+        self.assertFalse(exists('/SPEC.md'), 'a repository file that is not published does not count')
+        self.assertTrue(exists('/pricing') and exists('/'))
+        sources = sorted(ROOT.glob('*.html')) + [ROOT / 'llms.txt'] + sorted((ROOT / 'tools' / 'templates').glob('*.html.tpl'))
+        for source in sources:
             text = source.read_text(encoding='utf-8')
             links = set(re.findall(r'href="(/[^"/][^"]*|/)"', text))
             links |= set(re.findall(r'https://bizmanga\.contentsx\.jp(/[^)\s"<>]*)', text))
+            # テンプレートの {{slug}} などはビルド時に決まるので見ない
+            links = {link for link in links if '{{' not in link}
             for link in sorted(links):
                 with self.subTest(page=source.name, link=link):
                     self.assertTrue(exists(link), f'{source.name} links to a missing page: {link}')
@@ -734,6 +751,66 @@ class StaticBuildIssue86Tests(unittest.TestCase):
         self.assertIn('<meta property="og:image:width" content="1200">', built)
         self.assertIn('<meta property="og:image:height" content="630">', built)
         self.assertNotIn('{{', built)
+
+        def image_objects(page):
+            # 構造化データの画像は寸法を書かない（画像ごとに違い、テンプレートでは分からない）
+            docs = [json.loads(m[1]) for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
+            return [d['image'] for d in docs if isinstance(d.get('image'), dict)]
+
+        for page_html in (without, built):
+            self.assertTrue(image_objects(page_html))
+            for image in image_objects(page_html):
+                self.assertNotIn('width', image)
+
+        # コラム: WP のアイキャッチ（1024x576 など）には寸法を出さず、サイト共通の OG 画像（1200x630）のときだけ出す
+        columns = module('build-columns.py')
+        column_template = columns.TEMPLATE_PATH.read_text(encoding='utf-8')
+        base = {'id': 7, 'slug': 'og-size', 'title_ja': 'T'}
+        thumb = 'https://cms.contentsx.jp/wp-content/uploads/2026/11/sample-1024x576.webp'
+        with_thumb = columns.build_detail_page(dict(base, thumbnail=thumb), {'content': '<p>Body</p>'}, column_template)
+        self.assertIn(f'<meta property="og:image" content="{thumb}">', with_thumb)
+        self.assertNotIn('og:image:width', with_thumb)
+        fallback = columns.build_detail_page(base, {'content': '<p>Body</p>'}, column_template)
+        self.assertIn('og-index.webp', fallback)
+        self.assertIn('<meta property="og:image:width" content="1200">', fallback)
+        for page_html in (with_thumb, fallback):
+            self.assertNotIn('{{', page_html)
+            for image in image_objects(page_html):
+                self.assertNotIn('width', image)
+
+    def test_common_references_are_not_added_twice(self):
+        # 本文に参考文献・参考資料の節がある記事に、テンプレートの共通の参考文献を重ねて付けていた
+        columns = module('build-columns.py')
+        template = columns.TEMPLATE_PATH.read_text(encoding='utf-8')
+        base = {'id': 7, 'slug': 'refs', 'title_ja': 'T'}
+        common = 'class="bm-col-static-refs"'
+        plain = columns.build_detail_page(base, {'content': '<p>Body</p>'}, template)
+        self.assertEqual(plain.count(common), 1)
+        for own in ('<h2>本記事の参考文献・出典</h2><ul><li>A</li></ul>', '<h3>参考資料</h3>',
+                    '<p>参考資料</p><ul><li>A</li></ul>'):
+            with self.subTest(own=own):
+                page = columns.build_detail_page(base, {'content': '<p>Body</p>' + own}, template)
+                self.assertEqual(page.count(common), 0)
+                self.assertIn('</article>', page)
+        # 「出典付きで示す…」のような本文の見出しでは外さない
+        page = columns.build_detail_page(base, {'content': '<h2>出典付きで示す3つの根拠</h2><p>Body</p>'}, template)
+        self.assertEqual(page.count(common), 1)
+
+    def test_feed_items_are_complete_and_labelled(self):
+        # RSS 2.0 の enclosure は url・length・type が必須。ニュースは「コラム」と分類しない。抜粋は比率の表現も言い換える
+        feed = module('build-feed.py')
+        self.assertEqual(feed.enclosure('https://example.test/a-1024x576.webp'),
+                         '<enclosure url="https://example.test/a-1024x576.webp" length="0" type="image/webp" />')
+        self.assertIn('type="image/jpeg"', feed.enclosure('https://example.test/a.JPG?x=1'))
+        self.assertEqual(feed.enclosure(''), '')
+        news = feed.build_item({'id': 5, 'title_ja': 'お知らせ', 'tag_ja': 'お知らせ', 'date': '2026-11-01'}, 'news')
+        self.assertIn('<category>お知らせ</category>', news)
+        untagged = feed.build_item({'id': 6, 'title_ja': 'N', 'tag_ja': '', 'date': '2026-11-01'}, 'news')
+        self.assertIn('<category>ニュース</category>', untagged)
+        column = feed.build_item({'id': 7, 'slug': 'c', 'title_ja': 'C', 'date': '2026-11-01',
+                                  'excerpt_ja': '人間7割×AI3割のハイブリッド制作で作ります'}, 'column')
+        self.assertIn('独自の制作メソッド', column)
+        self.assertIn('<category>コラム</category>', column)
 
     def test_work_page_text_skips_missing_period_and_pages(self):
         # WP に納期・ページが無い作品で「約—の制作期間」「全—ページ構成」と出ていた（2026-11-29 時点で12作品）

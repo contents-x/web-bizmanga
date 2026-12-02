@@ -23,11 +23,13 @@
   }
 
   // ===== デバイス別表示行数 =====
-  // PC=3行 / タブレット=4行 / スマホ=5行（順番後ろの作品ほどスマホでだけ追加表示される）
+  // PC=3行 / タブレット=4行 / スマホ=5行（順番後ろの作品ほどスマホでだけ追加表示される）。
+  // 境目は css/bizmanga.css の .bm-hero-works-row--4/--5 の @media（max-width: 1024px / 768px）と同じにする
+  // （以前は >= で、幅ちょうど 1024px・768px のときに CSS より1行少なく出ていた。2026-11-30）
   function getActiveRowCount() {
     var w = window.innerWidth;
-    if (w >= 1024) return 3;
-    if (w >= 768) return 4;
+    if (w > 1024) return 3;
+    if (w > 768) return 4;
     return 5;
   }
 
@@ -190,10 +192,14 @@
   function showWdLoader() { if (wdLoader) wdLoader.classList.remove('hidden'); }
   function hideWdLoader() { if (wdLoader) wdLoader.classList.add('hidden'); }
 
+  // 開いた回ごとの番号。縦読みの判定（画像の読み込み待ち）が届いたときに、同じ回のポップアップがまだ開いているかを確かめる
+  var wdOpenSeq = 0;
+
   function openWorkDetail(workId) {
     if (!wdOverlay) return;
     var work = worksMap[workId];
     if (!work) return;
+    var seq = ++wdOpenSeq;
     showWdLoader();
 
     if (wdTitle) wdTitle.textContent = work.title_ja || '';
@@ -224,6 +230,8 @@
       wdCarousel.style.transform = 'translateX(0)';
 
       function buildPages(isVertical) {
+        // 作り直すときは前のページを消す（横読みの仮表示の後に縦読みへ切り替えると、同じページが二重に並んでいた）
+        wdCarousel.innerHTML = '';
         var frag = document.createDocumentFragment();
         var hasGallery = work.gallery && work.gallery.length > 0;
         for (var i = 1; i <= previewPages; i++) {
@@ -289,7 +297,8 @@
         var firstSrc = hasGallery && work.gallery[0] ? work.gallery[0] : 'https://contentsx.jp/material/manga/' + work.id + '/01.webp';
         if (window.bmViewType && window.bmViewType.probeVerticalByImage) {
           window.bmViewType.probeVerticalByImage(firstSrc).then(function(isV) {
-            if (isV) applyVerticalMode();
+            // 判定が届く前に閉じた・別の作品を開いたときは何もしない（別の作品のポップアップにこの作品のページが混ざっていた。2026-11-30）
+            if (isV && seq === wdOpenSeq && wdOverlay.classList.contains('active')) applyVerticalMode();
           });
         }
       }

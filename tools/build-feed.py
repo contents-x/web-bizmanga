@@ -21,7 +21,7 @@ import re
 import sys
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape, quoteattr
-from bm_content import column_modified_ymd, fetch_all_columns, make_slug
+from bm_content import column_modified_ymd, fetch_all_columns, make_slug, normalize_brand_text
 from bm_pricing import normalize_price_text
 
 SITE_NAME = "ビズマンガ"
@@ -65,19 +65,38 @@ def changed_date(post, kind="news") -> str:
     return max(ymd(post.get(key)) for key in ("date_ymd", "modified_ymd", "date"))
 
 
+IMAGE_TYPES = {".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif"}
+
+
+def enclosure(url):
+    """アイキャッチの <enclosure>。RSS 2.0 では url・length・type の3つが必須。length（バイト数）は取りに行かないと
+    分からないので、RSS Best Practices Profile の「不明なら 0」を使う（以前は length が無く、検証で全件エラーだった）。
+    type は拡張子から決める（以前は image/webp 固定）"""
+    if not url:
+        return ""
+    ext = re.search(r"\.[a-z0-9]+$", url.split("?")[0].lower())
+    kind = IMAGE_TYPES.get(ext.group(0) if ext else "", "image/webp")
+    return f'<enclosure url={quoteattr(url)} length="0" type="{kind}" />'
+
+
 def build_item(post, kind):
     """1 item XML を構築"""
     slug = make_slug(post) if kind == "column" else ""
     title = post.get("title_ja", "").strip()
     excerpt = post.get("excerpt_ja", "").strip()
     if kind == "column":
+        # 記事ページ・一覧のカードと同じ置き換え（題名は料金だけ、抜粋は比率の表現も。build-columns.py と同じ）
         title = normalize_price_text(title)
-        excerpt = normalize_price_text(excerpt)
+        excerpt = normalize_brand_text(excerpt)
     if not excerpt:
         excerpt = "ビジネス漫画制作の詳細記事はサイトでご覧ください。"
     pub_date = rfc822(published_date(post))
     thumbnail = post.get("thumbnail", "")
-    category = post.get("category", "コラム")
+    # ニュースの API には category が無い（分類は tag_ja）。以前は既定の「コラム」でニュースもコラムと分類していた（2026-11-30）
+    if kind == "news":
+        category = post.get("tag_ja") or "ニュース"
+    else:
+        category = post.get("category") or "コラム"
 
     if kind == "column":
         url = f"{SITE_URL}/column/{slug}"
@@ -93,7 +112,7 @@ def build_item(post, kind):
       {"<pubDate>" + pub_date + "</pubDate>" if pub_date else ""}
       <category>{xml_escape(category)}</category>
       <description>{xml_escape(excerpt)}</description>
-      {'<enclosure url=' + quoteattr(thumbnail) + ' type="image/webp" />' if thumbnail else ''}
+      {enclosure(thumbnail)}
     </item>"""
 
 

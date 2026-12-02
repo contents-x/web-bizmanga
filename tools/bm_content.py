@@ -1,8 +1,10 @@
 """Canonical column URLs shared by page and feed builders."""
 from datetime import date, datetime, timedelta, timezone
+import re
 import sys
 
 from bm_build import API_BASE, safe_slug
+from bm_pricing import normalize_price_text
 
 # The column pages and the RSS feed must list the same articles.
 COLUMNS_PER_PAGE = 100
@@ -75,15 +77,6 @@ def fetch_all_columns(fetch, cache_buster=None):
             return columns
     raise ValueError(f"columns: more than {COLUMNS_MAX_PAGES} pages")
 
-SLUG_MAP = {
-    "4コマ漫画をビジネス活用するには": "4koma-business-guide",
-    "4コマ漫画の簡単な作り方とビジネス活用法": "4koma-howto",
-    "ビジネス漫画の効果とは": "business-manga-effect",
-    "漫画の「プロット」とは": "manga-plot-guide",
-    "なぜ今、ビジネスに漫画なのか": "why-business-manga",
-}
-
-
 def make_slug(column):
     slug = column.get("slug") or ""
     if slug:
@@ -93,10 +86,8 @@ def make_slug(column):
             # 公開URLが変わるので黙って切り替えない（Actions の画面に警告を出す）
             print(f"::warning::column {column.get('id')}: slug {slug!r} is not a safe URL; "
                   "falling back to another URL. Fix the slug in WordPress.", file=sys.stderr)
-    title = column.get("title_ja") or ""
-    for key, val in SLUG_MAP.items():
-        if key in title:
-            return val
+    # 以前はここで題名から固定の slug を引く表（SLUG_MAP）を見ていたが、WP の全コラムに slug があり使われず、
+    # 表の行き先の3つは他のコラムの slug と同じで、使われると URL が重なってビルドが止まる作りだったので外した（2026-11-30）
     return safe_slug(f"column-{column['id']}")
 
 
@@ -114,3 +105,31 @@ def column_modified_ymd(column, today=None):
     if modified and modified != today and modified >= published:
         return modified
     return published
+
+
+def normalize_brand_text(text, *, prices=True):
+    """ブランド方針に沿ってWP由来テキストを正規化する（冪等）。
+    - AI混在比率表現（「人間7割×AI3割」「人間7割・AI3割」「ハイブリッド制作」等）→「独自の制作メソッド」
+      （方針: 比率系コピー禁止。memory feedback_no_ai_ratio_copy）
+      区切りは「×」「x」「X」のほか「・」も同じ扱い（Issue #86: 「・」の表記だけ素通りしていた）
+    - 旧料金コピー → 現行基本料金25,740円〜（税抜・原稿料別途）
+    WP本文がマスターのままでも、ビルド時に公開HTMLを方針準拠へ正規化する。
+    コラムの抜粋を出すところ（一覧のカード・注目記事・詳細・feed.xml）は必ずここを通す（2026-11-30 まで注目記事と
+    feed.xml は料金の置き換えだけで、比率の表現が素通りしていた）。
+    """
+    if not text:
+        return text
+    text = re.sub(r'「人間7割[×xX・]AI3割」のハイブリッド制作体制', '独自の制作メソッド', text)
+    text = re.sub(r'「人間7割[×xX・]AI3割」のハイブリッド制作', '独自の制作メソッド', text)
+    text = re.sub(r'「人間7割[×xX・]AI3割」のハイブリッド', '独自の制作メソッド', text)
+    text = re.sub(r'「人間7割[×xX・]AI3割」の体制', '独自の制作メソッド', text)
+    text = re.sub(r'「人間7割[×xX・]AI3割」', '独自の制作メソッド', text)
+    text = re.sub(r'人間7割[×xX・]AI3割のハイブリッド制作体制', '独自の制作メソッド', text)
+    text = re.sub(r'人間7割[×xX・]AI3割のハイブリッド制作', '独自の制作メソッド', text)
+    text = re.sub(r'人間7割[×xX・]AI3割のハイブリッド', '独自の制作メソッド', text)
+    text = re.sub(r'人間7割[×xX・]AI3割の体制', '独自の制作メソッド', text)
+    text = re.sub(r'人間7割[×xX・]AI3割', '独自の制作メソッド', text)
+    text = re.sub(r'7割人間・3割AI', '独自の制作メソッド', text)
+    text = re.sub(r'人の手7割[×xX・]AI3割のハイブリッド制作', '独自の制作メソッド', text)
+    text = re.sub(r'人の手7割[×xX・]AI3割', '独自の制作メソッド', text)
+    return normalize_price_text(text) if prices else text

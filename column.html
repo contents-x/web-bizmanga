@@ -1291,8 +1291,10 @@ p{margin:0 0 16px;}
 
   <script src="js/bm-sanitize.js" defer></script>
 <script src="js/bm-nav.js" defer></script>
-  <script src="js/bm-kinsoku.js" defer></script>
+  <!-- bm-column-filter.js（注目記事の抜粋を書き込む）を bm-kinsoku.js より先に読む。逆だと、禁則の処理が空の抜粋に済みの印を付けた後で
+       抜粋が書き込まれ、注目記事だけ「」の改行禁止が効かなかった（2026-11-30） -->
   <script src="js/bm-column-filter.js" defer></script>
+  <script src="js/bm-kinsoku.js" defer></script>
   <script src="js/bm-tracking.js" defer></script>
   <script src="js/bm-wp-config.js" defer></script>
   <script src="/js/bm-pricing.js" defer></script>

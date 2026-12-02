@@ -44,6 +44,9 @@
 - `.bm-about` — `padding: var(--section-py)`、SP は layout (grid→block) のみ media query で切替
 - `.bm-whatis-fold-*` — 見出し/バッジ/本文/リストすべて clamp、SP の media query は 2列→1列のみ
 
+### 0.5b `100dvh` は `100vh` の行と2行で1組（2026-11-30）
+- `height: 100vh; height: 100dvh;` のように、**先に `vh`・後に `dvh`** を書く（dvh に対応したブラウザでは後の行が勝ち、未対応のブラウザには vh が残る）。以前の 100vh→100dvh の一括置換で予備の行まで dvh になり、`.bm-hero` と `.work-detail-content` は未対応のブラウザで高さが無かった
+
 ### 0.6 横溢れ防止は `clip`。sticky を殺さない（2026-10-14 / Issue #73・PR #78）
 - `html` と `body` の横溢れ防止は **`overflow-x: hidden; overflow-x: clip;` の2行**。clip に対応したブラウザでは後の clip が勝ち、未対応の古いブラウザ（Safari 15 以前など）は hidden が残る（横スクロールは止まり、sticky だけ効かない＝修正前と同じ）。
   - 書く場所は **`css/bizmanga.css` と `css/works.css`（ビズ書庫）の2か所だけ**で、**値は必ず同じにする**。ビズ書庫（biz-library.html）は bizmanga.css を非同期（preload → onload）で読むので、届くのが遅い・読み込みに失敗した・切り替えが動かないときも横溢れを止めるため、同期で読む works.css にも置く（PR #78 再レビュー。bizmanga.css を止めて幅 2000px の要素を足すと、works.css に無い版は 320〜1920px の12幅すべてで横に動き、ある版は動かないことを実測）。
@@ -96,10 +99,10 @@
 | お客様の声 | `testimonials.html` | bm-testimonials-page | WP連携 |
 | 制作フロー | `index.html#flow` セクション | bm-flow | トップページのギャラリー後に統合。旧 `production-flow.html`（リダイレクト用HTML）は削除済み・sitemapにも無し |
 | プライバシーポリシー | `privacy-policy.html` | — | 個人情報保護法準拠。11条構成（事業者情報・取得情報・利用目的・第三者提供・外部サービス連携・安全管理措置・開示請求・Cookie・未成年・改定・窓口）。日本語固定表示対応。全ページフッターからリンク |
-| ニュース | `news.html` / `news-detail.html` | bm-wp-api | WP連携。一覧は `bm-wp-api.js` が `/news?site=bizmanga` を描き、取得が終わった合図（`bm-news-ready`）で「読み込み中...」を消す。0件は「現在、お知らせはありません。」、取得失敗（3秒のタイムアウト含む）・WP接続が無効なときは「ニュースを読み込めませんでした。時間をおいて再度お試しください。」を同じ位置に出す（2026-10-15 Issue #85。以前は漫画事例の取得完了で空の一覧を出し、失敗時は何も出なかった）。各行のリンク先は WP の「リンクURL」（`cx_news_url`、外部サイト可）→ 本文があれば `/news-detail?id=` → どちらも無ければリンクなし。リンクURLは `bmSanitize.linkUrl`（http/https/相対のみ。§12）で確かめ、不正なら使わない |
+| ニュース | `news.html` / `news-detail.html` | bm-wp-api | WP連携。タグ（`tag_ja`）の無いお知らせでは、一覧・詳細ともタグの枠を出さない（詳細は 2026-11-30 まで空の枠が出ていた）。一覧は `bm-wp-api.js` が `/news?site=bizmanga` を描き、取得が終わった合図（`bm-news-ready`）で「読み込み中...」を消す。0件は「現在、お知らせはありません。」、取得失敗（3秒のタイムアウト含む）・WP接続が無効なときは「ニュースを読み込めませんでした。時間をおいて再度お試しください。」を同じ位置に出す（2026-10-15 Issue #85。以前は漫画事例の取得完了で空の一覧を出し、失敗時は何も出なかった）。各行のリンク先は WP の「リンクURL」（`cx_news_url`、外部サイト可）→ 本文があれば `/news-detail?id=` → どちらも無ければリンクなし。リンクURLは `bmSanitize.linkUrl`（http/https/相対のみ。§12）で確かめ、不正なら使わない |
 | コラム一覧 | `column.html` | 静的ビルド + bm-column-filter（bm-wp-api は予備） | カードグリッド3列。**カードは `tools/build-columns.py` が `BUILD:COLUMN_GRID` マーカー間に書き出す静的HTMLが正**（`per_page=100`・`data-category`・読了時間つき。特集枠・カテゴリチップの件数は同じビルドの埋込JSON `#bm-column-data`）。**静的カードが1枚でもあれば `bm-wp-api.js` は `/columns` を取得せず、一覧も作り直さない**（2026-10-15 Issue #85。作り直すと特集記事の重複・カテゴリ色と読了時間の消失・51件目以降の欠落・選択中のチップの解除が起きていた）。静的カードが無いときだけ WP から描く。特集の記事は先頭カード `bm-column-card--featured` としてもグリッドに出し、PC（769px〜）は特集枠で見せてこのカードを隠す／スマホ（〜768px）は特集枠を隠してこのカードを見せる（css/bizmanga.css。#74 と同じ方式）。新しく WP に公開したコラムが一覧に出るのは次のビルド後（詳細ページ `/column/{slug}` と同じタイミング）。ホームにも横スクロール枠あり（こちらは bm-wp-api が最新8件を描画） |
-| コラム詳細(動的) | `column-detail.html` | `js/bm-column-detail.js` | `?id={post_id}` で WP API `/columns/{id}` から取得。目次自動生成・関連記事・日本語固定・OGP動的更新。Editorial Magazineデザイン。目次の飛び先（本文の `h2#sec-N`）は `scroll-margin-top: calc(var(--bm-header-height, 72px) + 28px)`＝100px（`css/bm-column-detail.css`。固定ヘッダーの下に28px空けて出す。静的コラムの `css/bm-column-static.css` と同じ値。2026-10-15 まで無く、見出しがヘッダーの下に隠れていた。Issue #88） |
-| コラム詳細(静的SEO) | `column/{slug}.html` | GitHub Actions | `tools/build-columns.py` で自動生成。Article JSON-LD・OGP・GA4完備。毎日3時（JST）+ 手動実行。**検索結果・SNS 向けのタイトルと説明文**（`<title>`・`og:title`・`twitter:title`／`description`・`og:description`・`twitter:description`・JSON-LD の `description`）は、WP のコラム編集画面の「SEOタイトル」「SEO説明文」（API の `seo_title` / `seo_description`）を優先し、空なら記事タイトル／`DESC_OVERRIDES`・抜粋・本文の冒頭を使う。見出し h1・JSON-LD の `headline`・パンくず・一覧カードは記事タイトルと抜粋のまま（カードの文と検索結果の説明文を別々に書ける）。2欄とも先に1000字で切り（極端に長い値でビルドが止まらないように）、タグを外し、WP が保存時に変えた `&lt;` などを文字に戻し、空白をまとめてから `normalize_brand_text()` をかける。SEOタイトルの末尾に編集者が書いたサイト名（「｜ビズマンガ」「｜ContentsX」「｜コラム」など）は外す（サイト名はテンプレートが「 | コラム | ビズマンガ」を付ける。C と共有する記事でも二重にしない）。SEO説明文は200字で切る（2026-10-26 Issue #110。それまで欄は保存されるのに使われていなかった）。この2欄は管理画面でだけ入れられる（REST からは書けない）。**目次自動生成**: 本文の `<h2>` をパースして `id="sec-N"` 付与+`<nav class="bm-col-toc">` を hero 直下に挿入。h2が2個未満なら目次非表示。CSSは [tools/templates/column-detail.html.tpl](tools/templates/column-detail.html.tpl) 内、番号は `decimal-leading-zero`(01,02..)。2026-04-29 追加 |
+| コラム詳細(動的) | `column-detail.html` | `js/bm-column-detail.js` | `?id={post_id}` で WP API `/columns/{id}` から取得。目次自動生成・関連記事・日本語固定・OGP動的更新。関連記事のリンク先は静的ページ `/column/{slug}`（slug が無い記事だけ `column-detail?id=`。一覧のカードと同じ判定。2026-11-30 までは全件が検索除外の `column-detail?id=` だった）。Editorial Magazineデザイン。目次の飛び先（本文の `h2#sec-N`）は `scroll-margin-top: calc(var(--bm-header-height, 72px) + 28px)`＝100px（`css/bm-column-detail.css`。固定ヘッダーの下に28px空けて出す。静的コラムの `css/bm-column-static.css` と同じ値。2026-10-15 まで無く、見出しがヘッダーの下に隠れていた。Issue #88） |
+| コラム詳細(静的SEO) | `column/{slug}.html` | GitHub Actions | `tools/build-columns.py` で自動生成。テンプレートの共通の「本記事の参考文献・出典」は、本文に参考文献・参考資料の見出し（または「参考資料」だけの段落）がある記事では外す（`has_own_references`。2026-11-30 まで2つ並ぶ記事があった）。og:image の寸法（1200x630）はサイト共通の OG 画像を使うときだけ出し、WP のアイキャッチ（1024x576 前後）には出さない。Article JSON-LD・OGP・GA4完備。毎日3時（JST）+ 手動実行。**検索結果・SNS 向けのタイトルと説明文**（`<title>`・`og:title`・`twitter:title`／`description`・`og:description`・`twitter:description`・JSON-LD の `description`）は、WP のコラム編集画面の「SEOタイトル」「SEO説明文」（API の `seo_title` / `seo_description`）を優先し、空なら記事タイトル／`DESC_OVERRIDES`・抜粋・本文の冒頭を使う。見出し h1・JSON-LD の `headline`・パンくず・一覧カードは記事タイトルと抜粋のまま（カードの文と検索結果の説明文を別々に書ける）。2欄とも先に1000字で切り（極端に長い値でビルドが止まらないように）、タグを外し、WP が保存時に変えた `&lt;` などを文字に戻し、空白をまとめてから `normalize_brand_text()` をかける。SEOタイトルの末尾に編集者が書いたサイト名（「｜ビズマンガ」「｜ContentsX」「｜コラム」など）は外す（サイト名はテンプレートが「 | コラム | ビズマンガ」を付ける。C と共有する記事でも二重にしない）。SEO説明文は200字で切る（2026-10-26 Issue #110。それまで欄は保存されるのに使われていなかった）。この2欄は管理画面でだけ入れられる（REST からは書けない）。**目次自動生成**: 本文の `<h2>` をパースして `id="sec-N"` 付与+`<nav class="bm-col-toc">` を hero 直下に挿入。h2が2個未満なら目次非表示。CSSは [tools/templates/column-detail.html.tpl](tools/templates/column-detail.html.tpl) 内、番号は `decimal-leading-zero`(01,02..)。2026-04-29 追加 |
 | **用途別LP 8本** | `product-manga.html` / `recruit-manga.html` / `manga-ad-lp.html` / `company-manga.html` / `sales-manga.html` / `training-manga.html` / `inbound-manga.html` / `ir-manga.html` | `bm-nav` + WP API | 2026-04-26 公開。SEO中核。**v2 デザインシステム `css/bm-lp-v2.css` + `js/bm-lp-v2.js`（`lpv2-*` クラス）で8本すべて稼働**（2026-05-13 `recruit-manga.html` でパイロット導入→全LPへ展開。旧 `css/bm-lp-template.css`（`pm-*`）は削除済み）。各LPは Hero→Manifest(KPI 3 strip)→Chapter 01 PROBLEM→Bridge→Chapter 02 STRENGTH→Chapter 03 FORMATS→Chapter 04 CASE STUDY(WP API動的)→Chapter 05 LIBRARY(ビズ書庫埋込)→Chapter 06 PRODUCTION FLOW(8 Step, HowTo Schema)→Chapter 07 FAQ(12問, FAQPage Schema)→NEXT ISSUE(関連LP7本)→TO BE CONTINUED(Ending) の構成。JSON-LD 5種: WebPage + Service + BreadcrumbList(2階層) + FAQPage、`@id` で相互参照、`inLanguage: ja-JP`、`datePublished/dateModified` を最新化、Service に `url` + `audience` + `offers(/contact)`。FAQ は共通6問+LP固有2問の計8問構成（v2 LPは12問）。1位獲得が目標で `tools/rank-tracker.py` でKW追跡中 |
 | **漫画制作会社 比較ガイド** | `manga-production-company.html` | `bm-nav` + `mpc.js` + `bm-fuwa` | 2026-04-27 公開、SEOブルーオーシャンKW「漫画制作会社」(月3,000-8,000検索)専用LP。専用CSS `css/mpc.css`。構成: Hero→Logoマーキー→PAIN(失敗の3パターン)→8選定基準→比較表(主要5社+ビズマンガ)→各社プロフィール→用途別マップ→FAQ(12問)→最終CTA。左sticky目次(1280px+)。JSON-LD 4種: Article + ItemList(6社) + BreadcrumbList + FAQPage。**2026-04-29 Xserver18項目に基づき可読性強化**: `mpc-mark`(マーカー強調)、`mpc-keyfacts`(業界数値の冒頭callout)、`mpc-pain-examples`(失敗パターン具体例リスト3行ずつ)、`mpc-summary`(比較表後の3行要約) を追加。**2026-05-12 SEO内部リンクハブ化**: 公開後ナビ登録のみで本文中リンクゼロ→Google重要度低判定→順位獲得未達という分析を踏まえ、pricing/faq/works/8用途LP の計11 HTML から `.bm-related-guide` aside で本文中アンカーテキスト付き内部リンクを集中投下。各LP固有のKW（採用マンガ対応の〜/IR漫画対応の〜 等）でアンカー多様化、ペナルティ回避と複合KW強化を両立。共通CSSは `css/bizmanga.css` 末尾。**ホーム(index.html)のバナー(`.bm-home-comparison-banner`)はCV重視で `/strength`（強み5選ページ）に流す方針** — 比較ガイド本体のコンテンツ完成度を訪問者向けに磨き上げるまで、検索流入経由でしか比較ガイドに到達しない設計にして他社情報経由のCV離脱を防ぐ。**2026-05-26 デザイン全面刷新 進行中(editorial路線へピボット)**: オレンジ全面のポップ路線から、アイボリー地＋黒セリフ見出し＋オレンジ差し色の上品なエディトリアル路線へ転換する方針。キービジュアルは手描きスケッチ調の天秤(¥コインvs時計)＋薄いマンガ絵コンテ背景(=ユーザーが用意した別デザイン、ビズちゃんは不使用)。**ヒーロー(TOP)から着手済み**。**一度作ったビズちゃん版①「漫画制作会社は何で選べばいいのか」セクション(mpc-choose)とそのCSSは削除済み**。**比較表(主要5社)は削除方針は維持**。**2026-05-26 ヒーローv3に全面刷新済み(`.mpc-hero-v3`、旧 `.mpc-hero-v2`+ビズちゃんbg/B案は廃止)**: editorial構成 = 比較ガイドpill→H1「漫画制作会社 比較ガイド」(SEO優先で漢字)→リード→**インタラクティブ天秤**→4比較ポイント(業界最安値/最短2週間/8用途/料金透明性)カードリスト→オレンジCTA「無料で比較してみる」→サブリンク。**天秤はユーザー生成の手描きスケッチ画像をパーツ分離して使用**(支柱固定/横棒回転/左右皿が上下、¥コイン・時計は皿画像に内包され連動)。素材は `material/images/mpc/scale-{stand,beam,pan-yen,pan-clock}-crop.webp`(4レイヤーをCSS%で絶対配置、配置座標はPython合成で確定→%化、横棒の `transform-origin:50% 27.8%`=支点)。※元画像 `images/scale_*_transparent_verified.png` 等はアルファ無し(透過プレビューを市松ごとRGB焼込み)だったため、こちらで「明るい・低彩度画素を透明化」(白ヒーロー上でコイン面/時計盤は白く見える)処理して webp 化。挙動JS=`js/mpc-scale.js`(`.comparison-scale`にホバー/タップで `is-tilt-left/right`、離脱で中央、初回0.6sアイドルスイング `is-idle-swing`、`prefers-reduced-motion`配慮、`(hover:hover)`でPC/スマホ分岐)。傾き角±7deg・transition `cubic-bezier(.2,.8,.2,1)`。色 #FF6A00/#111/#E8E1D8。CSSは `css/mpc.css` 末尾。**全サイズ崩れない設計**: 枠 `.comparison-scale` を `aspect-ratio:840/760` 固定＋内部は全%/deg なので、画面比率に関係なく相対配置(鎖↔皿連結)を維持し拡縮するだけ(320px〜超ワイドで検証済)。ヒーロー背景に薄いマンガ絵コンテ素材(白地に馴染む)を**PC/スマホで出し分け**: PCは縦長素材の中央スケッチ帯を切り出した横長版 `hero-bg-sketch-pc.webp` を `100% auto/center top`(左右のスケッチが天秤を挟む。**2026-06-01 `center`→`center top` に変更: 4ポイントQ&Aアコーディオン展開でヒーローが縦に伸びても背景が再センタリングされてズレないよう上端基準に固定**)、スマホ(≤640px)は縦長素材 `hero-bg-sketch.webp` を `100% auto/center top`(上部にスケッチを表示。元から上端基準で不動)。**※旧 `.mpc-hero-v2-*` CSS(~330行)と未使用画像 `material/images/mpc/hero-bg-{pc,sp}.webp` はデッドコード化(要掃除)**。**2026-05-27 ②セクション実装＝旧PAIN(失敗の3パターン)と旧8選定基準セクションをHTMLごと削除し、editorialの「依頼先を判断する基準」セクション(`#sec-choose`/`.mpc-choose`)に統合**: client-logos直下に配置。eyebrow `HOW TO CHOOSE`→H2「依頼先は、<em>何で見極めるか</em>」→リード→(keyfacts数値バンドは2026-05-27に削除)→`.mpc-choose-list`(付箋チェックリストの`<ol>`6項目=①料金が公開されているか ②用途への専門性 ③「伝わる構成」設計力 ④契約条件の明文化 ⑤サンプル&レスポンス速度 ⑥実績&アフターサポート)→末尾に比較表(`#comparison`)への導線。各項目末尾に `.mpc-choose-check`(「見極めポイント」callout)。CSSは `css/mpc.css` の旧criteria直後に `.mpc-choose-*` を追加(各項目は付箋カード(`#fffdf6`+影+折れ角dog-ear)で、チェックボックス `.mpc-choose-tick` を持つ。≤600pxは48px→38px列に縮小。**ワイド画面(≥881px)はコンテナ幅を `clamp(880px,76vw,1440px)` で画面幅連動拡大＋見出し/本文/余白も clamp+vw でスケールし、モニターでの左右余白を圧縮（単一列維持・チェック演出はそのまま）**)。**※クラス名 `mpc-choose` は旧ビズちゃん版から再利用だが完全に別物(editorialの判断基準セクション)**。アニメは見出し/keyfacts/本文=共通 `data-fuwa-auto`(bm-fuwa.js→`.is-fuwa-in`)、`.mpc-choose-item`=`data-fadeup`(mpc.js→`.is-visible`)で既存criteriaと同じ二重リビールパターン。**チェックは別系統**: `js/mpc.js` の `initChecklist()` が IntersectionObserver(`rootMargin:-45% 0 -40%`=画面中央の薄い帯)でカードが中央付近に来た時に `.is-checked` を付与→チェックボックスがオレンジに塗られチェックが弾けて出る。スクロールで上から1枚ずつ点く演出(フェードアップとは分離。IO非対応は全チェックfallback)。**旧 `.mpc-pain-*`/`.mpc-criteria-*` CSSはデッドコード化(要掃除)**。**現フロー: Hero→Logoマーキー→依頼先を判断する基準(NEW)→ビズマンガはどうなのか(NEW)→比較表→用途別マップ→FAQ→最終CTA**。**2026-05-27「では、ビズマンガはどうなのか」セクション追加**(`#sec-bizanswer`、判断基準と比較表の間): 判断基準6項目に1つずつ"答える"構成。**ビズちゃん(マスコット)＋参考イラストで分かりやすく**＝トップの `bm-reasons` コンポーネント(`.bm-reason-card` Z字交互カード)を流用し、`material/images/reasons/reason-0X-*.webp`(既存8枚から6枚)を各基準に割当(①料金=01-price/②用途=07-use-cases/③構成=08-artists/④契約=06-copyright/⑤速度=02-speed/⑥実績=04-multimedia)。各カードに `.bm-reason-kicker`「見極め基準｜◯◯」を追加し判断基準と1対1対応。**editorial路線の中でこの1セクションのみビズちゃん復活**(ユーザー指示)。背景は `.mpc-bizanswer` で白固定に上書き。CSSは `css/mpc.css` の choose 直後**。**2026-05-27 比較表(`#comparison`)を刷新**: 旧「主要5社(A〜E社)＋ビズマンガ」の6列横長表(`.mpc-table`)を廃止し、`/strength`の「まとめると!」と同じ **`bm-pricing-table`(他社 vs ビズマンガ の2列)** に置換。行は上の判断基準6項目(料金の透明性/用途への専門性/「伝わる構成」設計力/契約条件/サンプル・レスポンス速度/実績・アフター)に統一し、チェックリスト→比較表の流れを接続。「一般的な制作会社」列はグレー地、「ビズマンガ」列は薄オレンジ地＋オレンジ太字。`bm-pricing-table`はbizmanga.css共通クラス(pricing/strengthと共用)。**※2026-05-27に各社プロフィール(`#sec-profiles`、競合5社個別紹介セクション)を削除。整合のためJSON-LD ItemList(6社)も併せて除去**。旧 `.mpc-table*` CSSと `mpc.js initStickyTable`(if(!table)return でno-op)はデッドコード化(要掃除)。**2026-06-01 ヒーロー4ポイント(`.mpc-hero-v3-points`、業界最安値クラス/最短2週間納品/8用途の専門編集/料金の透明性)を「クリックでその場にQ&A展開」するアコーディオンに変更**: 旧 `<a href="#comparison">`(4枚とも比較表ジャンプ・末尾→)を廃止し、各行を `<button class="mpc-hero-v3-point" aria-expanded>` ＋直下の回答パネル `.mpc-hero-v3-panel`(`.mpc-hero-v3-item` で包む)に。末尾の→は開閉シェブロン `.mpc-hero-v3-point-toggle`(aria-expanded=trueで180°回転)。パネル内は質問 `.mpc-hero-v3-panel-q`(オレンジ)＋回答 `.mpc-hero-v3-panel-a`＋深掘りリンク `.mpc-hero-v3-panel-link`(価格→#comparison/速度→#sec-bizanswer/用途→#sec-usecase/透明性→/pricing)で、即答とナビ導線を両立。開閉JSは `js/mpc.js` の `initHeroPoints()`(max-height transition＋hidden属性トグル、prefers-reduced-motion配慮)。複数同時開き可。日本語固定表示は日本語の表示内容。**2026-06-01「8用途の専門編集」Q&Aは8用途を省略せず列挙(採用・IR・研修・商品紹介・営業・インバウンド・会社紹介・広告)し、文中の各用途語を専用LPへの文中インラインリンク `.mpc-hero-v3-inlink`(オレンジ下線)に**(採用=/recruit-manga, IR=/ir-manga, 研修=/training-manga, 商品紹介=/product-manga, 営業=/sales-manga, インバウンド=/inbound-manga, 会社紹介=/company-manga, 広告=/manga-ad-lp)。※当初チップ(`.mpc-hero-v3-panel-uses`)で実装→ユーザー要望で文字リンクに変更。パネル max-height はPC460/SP560 |
 
@@ -531,6 +534,7 @@ Hero の 57〜64%（幅390〜860px）に来るので、66%までは `.86` 以上
 - RSS（`/feed.xml`）も同じワークフローで `tools/build-columns.py` の後に `tools/build-feed.py` が生成し、`feed.xml` もコミット対象（2026-10-15、Issue #86。それまでどのワークフローにも無く 2026-04-25 から更新されていなかった。#75 と同じ方式）。
   - コラムは `build-columns.py` と同じ一覧（`bm_content.fetch_all_columns`。per_page=100 で全ページを取る。2026-11-29 までは1ページ目だけで、101件目以降が消える作りだった）・同じslug（`make_slug`）で `/column/{slug}` を指す。ニュースは `news-detail?id=`（日付 `YYYY.MM.DD` も読む）。
   - 並びは記事が最後に変わった日の新しい順で最大30件。`lastBuildDate` はその先頭の日付の 09:00 JST（実行時刻ではない＝記事が変わらなければ feed.xml は同じで、空のコミットを作らない）。日付が読めない記事は `pubDate` を省く。
+  - `<enclosure>` は RSS 2.0 の必須の3つ（url・length・type）を出す。length は取りに行かないと分からないので `0`（RSS Best Practices の「不明」）、type は拡張子から（`build-feed.enclosure`）。ニュースの `<category>` は `tag_ja`（無ければ「ニュース」。2026-11-30 まではコラムと同じ「コラム」だった）。コラムの抜粋は記事ページ・一覧と同じ `normalize_brand_text`（`tools/bm_content.py`。比率の表現も言い換える）
   - コラム0件・ID欠落は書かずに失敗し既存の feed.xml を残す。ワークフローではフィードの失敗でコラムの公開を止めない（`continue-on-error`）。
 - **コラムの更新日は1か所で決める**（`tools/bm_content.py` の `column_modified_ymd`。2026-10-15、Issue #86）: 記事ページ（`dateModified`・`article:modified_time`・`last-modified`）、sitemap の `lastmod`、RSS の並び順が同じ値を使う。WP の `modified_ymd` が公開日より前（予約投稿など）または「今日」（一括更新の可能性）のときは公開日 `date_ymd` にする。以前は sitemap だけ WP の値をそのまま使い、公開日より前の lastmod が出ていた。
 
@@ -670,7 +674,7 @@ https://bizmanga.contentsx.jp/biz-library?manga={manga-id}
     - 登録キー: `/library` の作品の赤ペン・ネームは `pre-red-{作品ID}` / `pre-name-{作品ID}`（`buildPreDataFromAPI()`。直リンクでは制作過程のキーのときだけ呼ぶ）、**`/preproduction` の項目は `pre-red-wp{投稿ID}` / `pre-name-wp{投稿ID}`**（`registerPreproductionItems()`。一覧のカルーセル `rebuildPreCarousels()` も同じ関数を通る）。⚠️ ホームの制作過程スライド（`js/bm-pre-production.js`）が `biz-library?manga=` に渡すキーも同じ `-wp` の形にする（**2つのファイルでキーの形を必ずそろえる**。2026-10 まではホームが `pre-red-{投稿ID}` で開き、ビズ書庫で必ず「作品が見つかりませんでした」になっていた）
     - 旧形式の URL: `pre-red-{数字}` / `pre-name-{数字}`（大文字小文字を区別しない）は、その値のままの登録キーが無ければ `pre-red-wp{数字}` / `pre-name-wp{数字}` と読み替えて照合する（`startDirectFlow` の `findPreKey()`）
     - **「作品が見つかりませんでした」は `/library` と `/preproduction` が両方とも配列で届き、どちらにもその制作過程が無いときだけ**。どちらかが失敗・時間切れ（`/library` は0件も）なら作品と同じく「表示に時間がかかっています」を出し、失敗した方を取り直して待つ（`/preproduction` も `DIRECT_RETRY_MS` の間隔・`DIRECT_FETCH_TIMEOUT_MS` の時間切れで取り直す）。`/preproduction` が 200 の空配列 `[]` なのは今の WP の正常な状態（項目が無い）なので失敗にしない
-    - 直リンクでは `/library` の到着時に `rebuildPreCarousels()` を呼ばない（隠れたカルーセルを作り直さず、`/preproduction` を二重に取りに行かない）
+    - ビズ書庫には制作過程の一覧が無い（開くのはホームの制作過程スライドからの直リンクだけ）。以前 `works.js` にあった制作過程のカルーセル（`redTrack` / `nameTrack`・`rebuildPreCarousels()`）は置き場が無く何も描かないまま、一覧を開くたびに `/preproduction` を取っていたので削除した（2026-11-30）。`/preproduction` を取るのは直リンクの `startDirectFlow` の1回だけ
   - **「作品が見つかりませんでした」は、開いた（開く処理を始めた）ビューアがあるときは出さない**（ページ本体を置き換えて消すため）
   - **想定外の例外**（直リンクの処理の中）: 暗い画面とスピナーのまま止めず、まだ開いていなければスピナーを外して「表示に時間がかかっています」と再読み込みボタンを出す
 - **参考: 一覧（`?manga=` なし）から開くとき**: WP の `/library` が届くまでは手書きの `FALLBACK_WORKS`（作品の一覧は `js/bm-fallback-works.js` の `window.BM_FALLBACK_WORKS`。埋込ビューアと共通。`biz-library.html` で `works.js` より前に読む＝`tools/check-site.py` が確かめる）で一覧を表示し、その間に押した作品も手書きデータ（素材フォルダの画像）で開く。手書きデータのページ数は**素材フォルダに実際にある枚数**（WP の値に合わせると素材フォルダに無いページが 404 になる）、表示モード（縦読み専用）は WP に合わせてある（2026-10-16 時点。素材フォルダや WP 側の表示モードを変えたら `js/bm-fallback-works.js` も直す）。**WP の到着前に開いた作品は、`/library` が届いたら次の見開き/縦読みの切替から WP のデータ（ページ数・表示モード・最終ページCTA）を使う**（表示中のページは開き直さない）
@@ -698,6 +702,7 @@ https://bizmanga.contentsx.jp/contact?plan={full|hybrid}
 - contact フォーム送信時にメッセージ本文末尾に自動付加
 - `[BizManga経由のお問い合わせ]` タグも必ず付与
 - 行動ログ（`js/bm-tracking.js`）の「閲覧FAQ」は、FAQの質問部分のクリックを記録する。対象は `.lpv2-faq-item > summary`（faq・pricing）と `.ba-faq-q > button`（bizanime。番号 `.ba-faq-num` は除く）。FAQの構造を変えたらセレクタと `tools/test-bm-tracking.cjs` も直す
+- 「関心カテゴリ」は制作事例・ビズ書庫の絞り込みボタン（`.bm-filter-btn` / `.filter-btn`）のクリック。名前は `data-cat`（ビズ書庫）を優先し、無ければ表示から末尾の件数（「商品紹介（13）」「商品紹介 13」）を外す。「すべて」は記録しない（2026-11-30 まで全角のかっこの件数が外れず、「すべて（32）」も問い合わせ本文に入っていた）
 
 ## 3. 共通 JS コンポーネント
 
@@ -934,7 +939,7 @@ WordPress 側の保守などで止めたいときに、**`js/bm-wp-config.js` �
 - **CSS/JSの内部識別子（`data-group="webtoon"`、`bmGalleryGroupWebtoon` 等）は可視テキストではないので据え置きでよい**
 - 発生源は **WP側のフィールド値**であることが多い（事例の `cx_point` 等）。静的HTMLだけ直しても**次のビルドで元に戻る**ので、必ずWPの値を直す → ビルド → 生成物をgrepで確認、の順で行う（[BUGS.md](../BUGS.md) #048）
 - 例外: コラム本文で「Webtoonという呼称そのものを解説する」文脈（[column/vertical-manga-business.html](column/vertical-manga-business.html) 等）は説明上必要なため対象外
-- 関連: コラムのビルドには `normalize_brand_text()` による禁止表現の自動正規化があるが（§下部 S1 参照）、**漫画事例のビルド（`build-works.py`）には正規化が無い**ため、WP側の値がそのまま出る
+- 関連: コラムのビルドには `normalize_brand_text()`（`tools/bm_content.py`。カード・注目記事・詳細・feed.xml で共通）による禁止表現の自動正規化があるが（§下部 S1 参照）、**漫画事例のビルド（`build-works.py`）には正規化が無い**ため、WP側の値がそのまま出る
 
 ### 7.1.5 ホームギャラリーのタブフィルタ（`.bm-gallery-tabs`）
 - `index.html` の `#newWorks` セクション内、ギャラリー見出し直下
@@ -948,7 +953,7 @@ WordPress 側の保守などで止めたいときに、**`js/bm-wp-config.js` �
 ### 7.2 ヒーロー
 - `.bm-hero` 背景: `#000 url(hp-material-1.webp) center/cover fixed`（ContentsXと共有）
 - タグライン「マンガの力でビジネスを動かす」— 1文字ずつ波シャイン
-- 漫画表紙カルーセル5行 + マウスパララックス（PC）
+- 漫画表紙カルーセル5行 + マウスパララックス（PC）。見せる行数は幅 1025px〜 3行・769〜1024px 4行・〜768px 5行。`js/bm-hero.js` の `getActiveRowCount()` と `css/bizmanga.css` の `.bm-hero-works-row--4/--5` の `@media` は同じ境目にする（2026-11-30 まで JS が `>=` で、幅ちょうど 1024px・768px で1行少なかった）
 
 ### 7.2b クライアントロゴ無限カルーセル（`.bm-client-logos`）⭐2026-05-13追加
 - 位置: `.bm-hero` の直後、`.bm-about` の直前（2026-05-14に news の後ろから hero 直下へ移動）
@@ -1019,6 +1024,9 @@ WordPress 側の保守などで止めたいときに、**`js/bm-wp-config.js` �
 - **ページ送り**: `waitForImage()` で画像読込完了を待ってからクリック解放
 - **縦読みの読み込み（2026-11-29 / Issue #114）**: 開いた瞬間に全ページを取りにいっていた（30ページ 14.1MB を3秒で取得）。原因は2つ: ①本文の画像が読み込み前は高さ0（`.modal-manga img` は `content-visibility:auto`）で、全ページが画面内と見なされ lazy が効かない ②サムネイル列（本文と同じ原寸画像）が即時読込。対策: `openManga()` が測った1ページ目の実寸（`data.pageWidth/pageHeight`）で各ページに `aspect-ratio: auto W / H` を付けて高さを確保し、サムネイルも `loading="lazy"` にする。スマホで開いて6秒で 7/30 ページ
 - **見開きとスマホ1ページ表示の番号**: `spreadIndexOfPage()`（0始まりのページ → `Math.floor(page / 2)`）で変換し、`showSpread()` がスマホ側の番号（`currentMobilePage`）もそろえる。以前は `Math.ceil` で偶数ページが次の見開きに化け、PC の見開き中に窓の大きさが変わると1ページ目に戻っていた（2026-11-29）
+- **奇数ページの作品の最後の見開き**は `[n, 'thanks']`（左はお礼の画像）。ページ番号は「n / 全体」と出す（2026-11-30 まで「11-thanks / 11」と出ていた。`updateSpreadUI`）
+- **続けて押したとき**: `openManga()` は1ページ目の画像を待ってから開くので、最後に押した呼び出しだけが開く（`openMangaSeq`）。一覧の履歴（「戻る」で閉じる）は開いたときに1回だけ積む（2026-11-30 まで、待っている間に別の作品を押すと先の作品が後から上書きし、二度押しで履歴が2つ増えて「戻る」を2回押す必要があった）
+- **読み上げ**: 見開きのページ画像（`#imgRight` / `#imgLeft`）は `works.js` が「{題名} - Nページ」の alt を付けるので `role="presentation"` を付けない（めくりの演出用の複製だけ装飾）。ページ送りのつまみ `#navScrubber` は「ページ移動」、記号だけのボタン（閉じる・拡大・縮小・トップへ戻る）は `aria-label` で名前を付ける
 - **先読み（2026-10 / Issue #84）**: 開いた直後（`openManga()`）とカードのホバーで最大4ページを先読みする。**作品のページ数を超えて読まない**（`Math.min(4, data.pages)`。ページ数は登録時にギャラリー枚数へ直してある）。以前は開いた直後に必ず2ページ目を読み、1ページの作品で存在しない `02.webp` が 404 になっていた
 - **書庫グリッドのページ送り**（18件/ページ、`updateGridPagination()`）: 端の「‹ Previous」「Next ›」は `disabled` 属性で止める（見た目は従来の `.disabled` クラス）。class だけだとマウスは止まってもキーボードの Enter で押せ、ページが 0 や総ページ数+1 になってグリッドが空になっていた（2026-10 / Issue #84）。押されたときもページ番号は 1〜総ページ数に収める
 - **フッター（biz-library）**: 背景 `#222` に文字 `#aaa`（リンク）/ `#999`（会社情報）/ `#8f8f8f`（コピーライト）、いずれも 4.5:1 以上。2026-05-14 の灰色→`#000` 一括置換で黒地に黒文字になっていたのを 2026-10 に戻した（Issue #84）。⚠️ 灰色の一括置換をするときは背景が暗い箇所を除外する
@@ -1187,6 +1195,7 @@ Google検索結果のタイトル/サイト名/ディスクリプションがmet
   - `text-wrap: pretty` — Chrome 117+/Safari 17.4+/Firefox 121+ が末尾孤立文字を自動回避
   - `line-break: strict` — Japanese 伝統的禁則（句読点などの行頭禁止）
   - `word-break: auto-phrase` — Chrome 119+ のフレーズ認識改行（対応ブラウザのみ progressive enhancement）
+- `column.html` は `bm-column-filter.js`（注目記事の抜粋を書き込む）を `bm-kinsoku.js` より先に読む（逆だと禁則が空の抜粋に済みの印を付け、注目記事だけ禁則が効かなかった。2026-11-30）
 - `js/bm-kinsoku.js` の「」の改行禁止は、枠に収まるものだけにする（2026-11-29。40文字の引用がコラム一覧のカードから最大216pxはみ出していた。Web フォントの読み込み後と画面幅の変化で測り直す）
 
 ### 2026-04-20 コラム一覧ページ Hero テキストオーバーレイ化
@@ -1281,14 +1290,22 @@ ui-ux-pro-max の「Swiss Modernism 2.0」+「Newsletter/Content First」パタ�
 - BizManga: データウィンドウ短すぎ、12ターゲットすべて no data
 - ContentsX: `ビズマンガ` pos=8 (1 click), `contentsx` pos=1 (3 clicks)
 
+### 2026-11-30 構造化データ・manifest の誤りの修正
+
+- トップ・FAQ の Organization の `logo` の寸法を実寸（1316x370。以前は 512x512）に
+- トップの WebSite の `potentialAction`（SearchAction `/column?q=`）を削除（サイト内検索は無い）
+- 比較ページ・コラムのテンプレートの Person の `image`（`contentsx.jp/material/images/leadership/*.webp`）を削除（404）
+- `manifest.json` のアイコンを実寸の1件（`36x36`。以前は同じ画像を 192x192・512x512 と申告）に
+- product-manga.html の画像11枚の `width`/`height` を実際の画像の寸法に（他ページから写した値のままで、読み込み中に画面がずれていた。表示の大きさは変わらない）
+
 ### 2026-04-20 SEO採点反映改善 第2弾（86→92→95+目標）
 
 - **`tools/build-works.py` / `tools/build-columns.py` の regex バグ修正**: マーカー `<!-- BUILD:WORKS (auto-generated by tools/build-works.py) -->` のコメント内追加テキストに対応できず、再実行のたびに sitemap.xml 末尾にブロックが累積していた。`<!-- BUILD:XXX[^>]*?-->` に変更して冪等化。既存の重複ブロックは再ビルドで解消
 - **[tools/build-works-og.py](tools/build-works-og.py) 新設**: 作品個別の 1200×630 専用OG画像を Pillow で生成。左にWPサムネ、右にタイトル・カテゴリ・ブランド帯を合成。`material/images/og/works/{slug}.webp` に出力
 - `build-works.py` の og_image 割当を変更: `material/images/og/works/{slug}.webp` 存在時はそれを採用、無ければ WP thumb にフォールバック
-- テンプレに `og:image:width=1200` / `og:image:height=630` を復元 → summary_large_image カードが正しい寸法でレンダリング
+- テンプレに `og:image:width=1200` / `og:image:height=630` を復元 → summary_large_image カードが正しい寸法でレンダリング（**2026-11-29〜30 改**: 寸法は 1200x630 の画像〈サイト共通 OG・制作事例の専用 OG〉のときだけ出す。WP のアイキャッチ・漫画の1ページ目には出さない＝SNS が実寸を読む）
 - **画像 width/height 属性を77件追加**（CLS対策）: ヘッダーロゴ・フッターロゴ・flow 8枚・strength比較・pricing-hero・manga-types character など主要画像
-- alt属性欠落: 0件を確認（空alt 72件はすべて `role="presentation"` 装飾画像 / JS動的代入 / WPコラム本文で問題なし）
+- alt属性欠落: 0件を確認（空alt 72件はすべて `role="presentation"` 装飾画像 / JS動的代入 / WPコラム本文で問題なし。2026-11-30: ビズ書庫の見開きのページ画像は JS が alt を付けるので `role="presentation"` を外した＝§9）
 
 ### 2026-04-20 SEO採点反映改善（監査スコア 86/100 → 目標 90+）
 
@@ -1310,7 +1327,7 @@ ui-ux-pro-max の「Swiss Modernism 2.0」+「Newsletter/Content First」パタ�
 - 全ページに `BreadcrumbList` JSON-LD を追加
 - **コラム個別ページ Article JSON-LD 拡張**（2026-04-20）: `/column/*.html` 15ページに `wordCount`（本文文字数）/ `inLanguage: "ja"` / `articleSection`（カテゴリ）を追加。AI検索エンジンへの記事規模・言語・カテゴリシグナル強化
 - **column BreadcrumbList position 3 に `item` URL 追加**（2026-04-21）: 15コラムページ全件で最終ノードがリンクとして機能するよう修正。テンプレート `tools/templates/column-detail.html.tpl` も同期
-- **works CreativeWork schema の `image` を `ImageObject` 形式化**（2026-04-21）: `{@type: ImageObject, url, width: 1200, height: 630}` で 1200x630 OG画像を参照。Google Discover のサムネイル候補化に寄与
+- **works CreativeWork schema の `image` を `ImageObject` 形式化**（2026-04-21）: `{@type: ImageObject, url}` で OG 画像を参照（2026-11-30 に width/height を外した。専用 OG の無い作品は縦長の1ページ目を指すので、1200x630 と書くと誤り。コラムの Article も同じ）。Google Discover のサムネイル候補化に寄与
 - 全ページに `twitter:site: @Bizmanga_` を追加
 - works.html にSEO用静的イントロ（h1 + カテゴリリスト）を追加してJS依存によるクロール損失を緩和
 - **works 静的SSG化**（タスク4）:
@@ -1405,7 +1422,7 @@ python3 ~/.claude/skills/webapp-testing/scripts/with_server.py \
 ### 16.2 共通チェックと自動生成（2026-10-05）
 
 - `tools/check-site.py`: 全HTML/テンプレートのローカルJS・CSS参照、依存順、JSON-LD、Python/JavaScript構文を検証。
-- `tools/test_build.py`: 出力の巻き戻し、マーカー、slug、料金変換、サニタイズ、JSON/XML、LPの再生成、IndexNowのpush範囲を検証。Issue #86 分（`StaticBuildIssue86Tests`）: 「人間7割・AI3割」の正規化、旧料金「1ページ1万円台」の正規化（meta・OG・JSON-LD・一覧カード）、ページ数の gallery 実枚数優先（gallery 3枚・手入力10ページ）、LPコメントの「」の二重化防止、コラム更新日の記事ページ・sitemap・RSS での一致、build-columns.yml の RSS 生成とコミット対象、制作事例ヒーロー画像の縦横比、テンプレートの CSP・ヘッダー・ロゴ寸法・フッター社名がルートページと揃っていること。2026-11-29 追加: ルートの全HTMLと `llms.txt` のサイト内リンク（`href="/…"`・`https://bizmanga.contentsx.jp/…`）の行き先のファイルがあること（消えたコラムへのリンクが4ページ・7本残っていた）、作品詳細の「この事例について」に「—」を入れないこと、専用OG画像（1200x630）が無い作品で `og:image:width/height` を出さないこと（漫画の1ページ目は縦長）、全生成ワークフローが `pages.yml` を起動すること、コラムの全ページ取得、WP API のキャッシュよけ、sitemap.xml の自動生成ブロック（BUILD:WORKS / WORKS_CATEGORIES / COLUMNS）が今ある位置で差し替わり、制作事例とコラムのビルドを交互に動かしてもバイト単位で変わらないこと（`bm_build.put_sitemap_block`。以前は末尾に付け直して順番だけが毎晩入れ替わり、中身の無いコミットが11月だけで54回あった）。
+- `tools/test_build.py`: 出力の巻き戻し、マーカー、slug、料金変換、サニタイズ、JSON/XML、LPの再生成、IndexNowのpush範囲を検証。Issue #86 分（`StaticBuildIssue86Tests`）: 「人間7割・AI3割」の正規化、旧料金「1ページ1万円台」の正規化（meta・OG・JSON-LD・一覧カード）、ページ数の gallery 実枚数優先（gallery 3枚・手入力10ページ）、LPコメントの「」の二重化防止、コラム更新日の記事ページ・sitemap・RSS での一致、build-columns.yml の RSS 生成とコミット対象、制作事例ヒーロー画像の縦横比、テンプレートの CSP・ヘッダー・ロゴ寸法・フッター社名がルートページと揃っていること。2026-11-29 追加: ルートの全HTMLと `llms.txt` のサイト内リンク（`href="/…"`・`https://bizmanga.contentsx.jp/…`）の行き先のファイルがあること（消えたコラムへのリンクが4ページ・7本残っていた）、作品詳細の「この事例について」に「—」を入れないこと、専用OG画像（1200x630）が無い作品で `og:image:width/height` を出さないこと（漫画の1ページ目は縦長）、全生成ワークフローが `pages.yml` を起動すること、コラムの全ページ取得、WP API のキャッシュよけ、sitemap.xml の自動生成ブロック（BUILD:WORKS / WORKS_CATEGORIES / COLUMNS）が今ある位置で差し替わり、制作事例とコラムのビルドを交互に動かしてもバイト単位で変わらないこと（`bm_build.put_sitemap_block`。以前は末尾に付け直して順番だけが毎晩入れ替わり、中身の無いコミットが11月だけで54回あった）。 2026-11-30 追加: コラム・作品の og:image の寸法と構造化データの ImageObject に寸法を書かないこと、本文に参考文献がある記事に共通の参考文献を重ねないこと、feed.xml の enclosure・ニュースの分類・抜粋の言い換え、IndexNow が noindex のページを通知しないこと。サイト内リンクの検査は、公開されるファイル（`build-site-artifact.is_public`）だけを「ある」と数え、テンプレート（`tools/templates/*.html.tpl`）も見る。
 - `tools/test-runtime.cjs`: Service Workerのキャッシュ所有範囲・更新完了、フォームの共通送信処理を検証。計測は既存の `tools/test-bm-tracking.cjs` を併用。
 - `tools/check-browser.py`: 外部通信をすべてモックし、お問い合わせ・資料DL・詳細ページ・8本のLPを検証。実際の送信は行わない。
 - 本文URLの回帰ケースは `tools/fixtures/rich-html-urls.json` をPython・ブラウザで共有する。`check-browser.py --browser webkit` でWebKitも検証できる（事前に `python -m playwright install webkit` を実行）。
@@ -1435,7 +1452,7 @@ WP API の取得（`bm_build.fetch_json`）は実行ごとに変わる `_cb` を
 コラムの一覧が2ページ以上あるときは、取り直して記事の並びが2回続けて同じになったものだけを使う（取得の途中で記事が公開・非公開になると、ページの境目で記事が二重に入ったり抜けたりするため。そろわなければビルドを失敗させ、古いページを消さない。2026-12-02。`bm_content.fetch_all_columns`）。
 `pages.yml` は全生成ワークフローの完了で起動する（`tools/test_build.py` の `test_every_generator_triggers_a_deploy` で検査）。`actions/deploy-pages` が成果物を見つけられず失敗したとき（GitHub 側の一時的なずれ）は30秒後に1回だけやり直す。
 GSC日次ランクトラッカー（`rank-tracker.yml` / `tools/rank-tracker.py`）は不可侵領域のため対象外で、従来どおり単独でコミットする（日付入りメッセージ）。
-IndexNowはpushのbefore〜after全体を対象とする。beforeが取得できない場合（強制push後など）は直前コミットとの差分で通知し、警告を出す。
+IndexNowはpushのbefore〜after全体を対象とする。404.html と robots に noindex を書いたページ（column-detail・news-detail・embed-viewer など）は通知しない（消えたページはファイルが無いので通知する。2026-11-30）。beforeが取得できない場合（強制push後など）は直前コミットとの差分で通知し、警告を出す。
 
 ### 16.3 ページ固有ファイルの配置（2026-10-05）
 

@@ -28,7 +28,7 @@ from bm_build import (
     fetch_json, output_batch, put_sitemap_block, remove_file, render_template,
     replace_block, require_records, script_json, write_text,
 )
-from bm_content import COLUMNS_API, column_modified_ymd, fetch_all_columns, make_slug
+from bm_content import COLUMNS_API, column_modified_ymd, fetch_all_columns, make_slug, normalize_brand_text
 from bm_html import _Sanitizer
 from bm_pricing import normalize_price_html, normalize_price_text, write_browser_script
 
@@ -59,32 +59,6 @@ def plain_text(value):
     """WP の入力欄の値を1行の文字列にする（タグを外し、保存時に &lt; などへ変わった文字を戻し、空白をまとめる）。
     先に1000字で切る（どの欄も検索結果に出るのは百数十字。極端に長い値で正規表現が遅くなりビルドが止まるのを防ぐ）"""
     return " ".join(html.unescape(re.sub(r"<[^>]+>", "", (value or "")[:1000])).split())
-
-
-def normalize_brand_text(text, *, prices=True):
-    """ブランド方針に沿ってWP由来テキストを正規化する（冪等）。
-    - AI混在比率表現（「人間7割×AI3割」「人間7割・AI3割」「ハイブリッド制作」等）→「独自の制作メソッド」
-      （方針: 比率系コピー禁止。memory feedback_no_ai_ratio_copy）
-      区切りは「×」「x」「X」のほか「・」も同じ扱い（Issue #86: 「・」の表記だけ素通りしていた）
-    - 旧料金コピー → 現行基本料金25,740円〜（税抜・原稿料別途）
-    WP本文がマスターのままでも、ビルド時に公開HTMLを方針準拠へ正規化する。
-    """
-    if not text:
-        return text
-    text = re.sub(r'「人間7割[×xX・]AI3割」のハイブリッド制作体制', '独自の制作メソッド', text)
-    text = re.sub(r'「人間7割[×xX・]AI3割」のハイブリッド制作', '独自の制作メソッド', text)
-    text = re.sub(r'「人間7割[×xX・]AI3割」のハイブリッド', '独自の制作メソッド', text)
-    text = re.sub(r'「人間7割[×xX・]AI3割」の体制', '独自の制作メソッド', text)
-    text = re.sub(r'「人間7割[×xX・]AI3割」', '独自の制作メソッド', text)
-    text = re.sub(r'人間7割[×xX・]AI3割のハイブリッド制作体制', '独自の制作メソッド', text)
-    text = re.sub(r'人間7割[×xX・]AI3割のハイブリッド制作', '独自の制作メソッド', text)
-    text = re.sub(r'人間7割[×xX・]AI3割のハイブリッド', '独自の制作メソッド', text)
-    text = re.sub(r'人間7割[×xX・]AI3割の体制', '独自の制作メソッド', text)
-    text = re.sub(r'人間7割[×xX・]AI3割', '独自の制作メソッド', text)
-    text = re.sub(r'7割人間・3割AI', '独自の制作メソッド', text)
-    text = re.sub(r'人の手7割[×xX・]AI3割のハイブリッド制作', '独自の制作メソッド', text)
-    text = re.sub(r'人の手7割[×xX・]AI3割', '独自の制作メソッド', text)
-    return normalize_price_text(text) if prices else text
 
 
 def sanitize_content_html(raw):
@@ -118,6 +92,18 @@ def estimate_readtime(text):
 
 
 H2_PATTERN = re.compile(r"<h2(\s[^>]*)?>(.*?)</h2>", re.DOTALL | re.IGNORECASE)
+
+# テンプレートの共通の「本記事の参考文献・出典」（<aside class="bm-col-static-refs">）と、本文がすでに持つ参考文献の節。
+# 本文に参考文献・参考資料の見出し（または「参考資料」だけの段落）がある記事では共通の節を外す
+# （以前は全記事に付け、本文の節と2つ並んでいた。2026-11-30 時点で real-estate-manga-ad・manga-production-cost）。
+# 「出典」だけの見出しは「出典付きで示す…」のような本文の見出しにも当たるので見ない
+REFS_ASIDE = re.compile(r'[ \t]*<aside class="bm-col-static-refs"[^>]*>.*?</aside>[ \t]*\n?', re.DOTALL)
+OWN_REFS = re.compile(
+    r"<h[2-4][^>]*>[^<]*(?:参考文献|参考資料)[^<]*</h[2-4]>|<p[^>]*>\s*(?:参考文献|参考資料)(?:・出典)?\s*</p>")
+
+
+def has_own_references(content_html):
+    return bool(OWN_REFS.search(content_html or ""))
 H2_ID_ATTR = re.compile(r'\bid\s*=\s*"([^"]+)"', re.IGNORECASE)
 
 
@@ -248,7 +234,7 @@ def update_column_html(columns):
         "featured": {
             "slug": make_slug(featured),
             "title": normalize_price_text(featured.get("title_ja", "")),
-            "excerpt": normalize_price_text(featured.get("excerpt_ja", "")),
+            "excerpt": normalize_brand_text(featured.get("excerpt_ja", "")),
             "thumbnail": featured.get("thumbnail") or f"{SITE}/material/images/og/og-index.webp",
             # 一覧のカード（build_card）と同じく分類なしは「その他」。食い違うと「その他」の絞り込みで特集が消える
             "category": featured.get("category") or "その他",
@@ -294,6 +280,12 @@ def build_detail_page(col, detail_data, template):
     slug = make_slug(col)
     title_ja = normalize_price_text(col.get("title_ja") or slug)
     thumb = col.get("thumbnail") or f"{SITE}/material/images/og/og-index.webp"
+    # og:image:width/height は、サイト共通の OG 画像（1200x630）を使うときだけ出す。WP のアイキャッチ（2026-11-30 時点で
+    # 全50本が 1024x569〜576）にも 1200x630 と申告していた。寸法を出さなければ SNS 側が実寸を読む（制作事例と同じ。build-works.py）。
+    # 構造化データの ImageObject には寸法を書かない（画像ごとに違い、テンプレートでは分からないため）
+    og_image_size = "" if col.get("thumbnail") else (
+        '  <meta property="og:image:width" content="1200">\n'
+        '  <meta property="og:image:height" content="630">\n')
     category = col.get("category") or ""
     date = col.get("date") or ""
     date_ymd = col.get("date_ymd") or ""
@@ -335,6 +327,7 @@ def build_detail_page(col, detail_data, template):
         "{{seo_title}}": esc(seo_title),
         "{{description}}": esc(description),
         "{{thumbnail}}": esc(thumb),
+        "{{og_image_size}}": og_image_size,
         "{{category}}": esc(category),
         "{{category_html}}": cat_html,
         "{{date}}": esc(date),
@@ -346,7 +339,12 @@ def build_detail_page(col, detail_data, template):
         "{{content_html}}": content_with_ids,
     }
 
-    return render_template(template, replacements)
+    page = render_template(template, replacements)
+    if has_own_references(content):
+        page, removed = REFS_ASIDE.subn("", page, count=1)
+        if not removed:
+            raise ValueError("column-detail.html.tpl: the common references <aside> was not found")
+    return page
 
 
 def _fetch_detail_safe(column):

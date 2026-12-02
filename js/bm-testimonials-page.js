@@ -118,8 +118,10 @@
         '</div>';
       document.body.appendChild(modal);
 
-      modal.querySelector('.bm-tm-modal-overlay').addEventListener('click', closeDetail);
-      modal.querySelector('.bm-tm-modal-close').addEventListener('click', closeDetail);
+      // closeDetail をそのまま渡すと、クリックのイベントが skipHistory（真）として渡り、URL の #id= が消えずに
+      // 再読み込みで開き直していた（2026-11-30）。引数なしで呼ぶ
+      modal.querySelector('.bm-tm-modal-overlay').addEventListener('click', function() { closeDetail(); });
+      modal.querySelector('.bm-tm-modal-close').addEventListener('click', function() { closeDetail(); });
     }
 
     /* URLハッシュ更新 (history に積む) */
