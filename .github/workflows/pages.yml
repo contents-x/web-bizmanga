@@ -32,7 +32,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # actions/deploy-pages は1回あたり最大10分待つ（既定）。1回目が待ちきれずに失敗しても、やり直しの2回目が
+    # 準備（取り出し・成果物の作成・アップロード）と合わせて打ち切られないよう、2回分＋準備の時間を取る
+    timeout-minutes: 35
     steps:
       - name: Check that Pages is set to deploy from GitHub Actions
         id: mode
