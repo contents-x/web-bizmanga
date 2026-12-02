@@ -22,9 +22,9 @@ _pending = ContextVar("build_outputs", default=None)
 FETCH_ATTEMPTS = 3
 FETCH_RETRY_DELAY = 2  # seconds; doubles on each retry
 
-# cms.contentsx.jp の前の nginx は /contentsx/v1/* を s-maxage=600 で保持し、保存しても消さない
-# （WP プラグインの README。ブラウザと同じ URL で取ると、保存から10分以内のビルドが古い一覧で公開する）。
-# キャッシュのキーにはクエリが入る（2026-11-29 確認: 新しい _cb は MISS）ので、実行ごとに変わる _cb を付ける。
+# WP API の応答はサーバー側でしばらくキャッシュされ、WordPress で保存しても すぐには消えない
+# （ブラウザと同じ URL で取ると、保存の直後に動いたビルドが古い一覧で公開する。詳細は非公開のプラグインのリポジトリ）。
+# クエリが違えば別の応答として扱われる（2026-11-29 確認）ので、実行ごとに変わる _cb を付ける。
 # すでに _cb を付けている呼び出し（build-lp-cases.py）はそのまま
 _CACHE_BUSTER = str(int(time.time()))
 

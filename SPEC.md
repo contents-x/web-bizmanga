@@ -1431,7 +1431,8 @@ WP APIの取得は、タイムアウト・接続失敗・429・5xxに限り間�
 自動生成4ワークフロー（columns / works / lp-cases / artists）は共通のconcurrency groupと `queue: max` で待機ジョブを保持して直列化し、
 待機後のcheckoutでは `github.ref_name` を指定してブランチの最新状態から生成する。各ジョブは `timeout-minutes: 30`（WP が遅いときに共有の順番待ちを既定の6時間ふさがない）。
 `tools/commit-generated.py` で指定された生成物だけをコミットする。push前にrebaseし、競合はジョブ失敗として残す。push の失敗は10秒・30秒あけて計3回まで（2026-11-29。間を置かずに3回だと GitHub の数秒の一時エラーで全部失敗した）。
-WP API の取得（`bm_build.fetch_json`）は実行ごとに変わる `_cb` を付けて、cms.contentsx.jp の nginx キャッシュ（`s-maxage=600`。保存しても消えない）を通さない（2026-11-29。`bm_build.bypass_api_cache`）。
+WP API の取得（`bm_build.fetch_json`）は実行ごとに変わる `_cb` を付けて、サーバー側のキャッシュ（保存してもすぐには消えない。詳細は非公開のプラグインのリポジトリ）を通さない（2026-11-29。`bm_build.bypass_api_cache`）。
+コラムの一覧が2ページ以上あるときは、取り直して記事の並びが2回続けて同じになったものだけを使う（取得の途中で記事が公開・非公開になると、ページの境目で記事が二重に入ったり抜けたりするため。そろわなければビルドを失敗させ、古いページを消さない。2026-12-02。`bm_content.fetch_all_columns`）。
 `pages.yml` は全生成ワークフローの完了で起動する（`tools/test_build.py` の `test_every_generator_triggers_a_deploy` で検査）。`actions/deploy-pages` が成果物を見つけられず失敗したとき（GitHub 側の一時的なずれ）は30秒後に1回だけやり直す。
 GSC日次ランクトラッカー（`rank-tracker.yml` / `tools/rank-tracker.py`）は不可侵領域のため対象外で、従来どおり単独でコミットする（日付入りメッセージ）。
 IndexNowはpushのbefore〜after全体を対象とする。beforeが取得できない場合（強制push後など）は直前コミットとの差分で通知し、警告を出す。

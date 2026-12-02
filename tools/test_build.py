@@ -90,7 +90,7 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(opened.call_count, bm_build.FETCH_ATTEMPTS)
 
     def test_api_fetches_bypass_the_wordpress_cache(self):
-        # nginx が /contentsx/v1/* を10分保持するので、ビルドは実行ごとに変わる _cb を付けて取る
+        # WP API の応答はサーバー側でしばらくキャッシュされるので、ビルドは実行ごとに変わる _cb を付けて取る
         import bm_build
         api = bm_build.API_BASE + '/columns?site=bizmanga&per_page=100&page=1'
         busted = bm_build.bypass_api_cache(api)
@@ -113,13 +113,59 @@ class BuildTests(unittest.TestCase):
             return pages.get(page, [])
 
         self.assertEqual(len(fetch_all_columns(fake_fetch)), COLUMNS_PER_PAGE + 1)
-        self.assertEqual(asked, [1, 2])
+        self.assertEqual(asked, [1, 2, 1, 2], 'two or more pages are fetched again to check the list did not move')
         asked.clear()
         pages = {1: [{'id': 1}]}
         self.assertEqual(fetch_all_columns(fake_fetch), [{'id': 1}])
-        self.assertEqual(asked, [1], 'a short first page is the last page')
+        self.assertEqual(asked, [1], 'a short first page is the last page (one answer, nothing to re-check)')
         self.assertEqual(fetch_all_columns(lambda url: {'code': 'error'}), {'code': 'error'},
                          'a non-list answer is left to require_records')
+
+    def test_columns_published_while_paging_are_not_doubled_or_dropped(self):
+        # 2026-12-02 レビュー指摘: 1ページ目と2ページ目の取得の間に記事が公開・非公開になると、境目の記事が二重に入るか抜ける
+        from bm_content import COLUMNS_PER_PAGE, ColumnsChangedWhilePaging, fetch_all_columns
+        n = COLUMNS_PER_PAGE
+
+        def listing(ids):
+            return {p + 1: [{'id': i} for i in ids[p * n:(p + 1) * n]] for p in range((len(ids) + n - 1) // n)}
+
+        before = list(range(n + 1))          # 公開日の新しい順に id 0..100
+        after_publish = ['new'] + before     # 1件公開されると全部が1つ後ろへずれる
+        states = [listing(before), listing(after_publish), listing(after_publish)]
+        urls = []
+
+        def moving_fetch(url):
+            urls.append(url)
+            page = int(re.search(r'[?&]page=(\d+)', url)[1])
+            # 1回目の一覧の2ページ目を取る直前に公開された、という順番を作る
+            state = states[0] if len(urls) == 1 else states[1]
+            return state.get(page, [])
+
+        got = fetch_all_columns(moving_fetch)
+        ids = [c['id'] for c in got]
+        self.assertEqual(ids, after_publish, 'the re-fetched, stable list is used')
+        self.assertEqual(len(ids), len(set(ids)), 'no article appears twice')
+        self.assertTrue(all('_cb=' in u for u in urls[2:]), 're-fetches bypass the server cache with their own _cb')
+        self.assertEqual(len({re.search(r'_cb=([^&]+)', u)[1] for u in urls[2:]}), 2,
+                         'each re-fetch uses a different _cb')
+
+        # 取り直すたびに並びが変わり続けるなら、古いページを消さないよう失敗させる
+        counter = {'n': 0}
+
+        def always_moving(url):
+            page = int(re.search(r'[?&]page=(\d+)', url)[1])
+            if page == 1:
+                counter['n'] += 1
+            return listing([f"x{counter['n']}"] + before).get(page, [])
+
+        with self.assertRaises(ColumnsChangedWhilePaging):
+            fetch_all_columns(always_moving)
+
+        # 2回続けて同じでも、同じ記事が2回出る応答は使わない
+        duplicated = listing(before[:n] + [before[n - 1]])
+
+        with self.assertRaises(ColumnsChangedWhilePaging):
+            fetch_all_columns(lambda url: duplicated.get(int(re.search(r'[?&]page=(\d+)', url)[1]), []))
 
     def test_only_bizmanga_works_are_validated(self):
         from bm_build import bizmanga_works

@@ -9,19 +9,65 @@ COLUMNS_PER_PAGE = 100
 COLUMNS_API = API_BASE + f"/columns?site=bizmanga&per_page={COLUMNS_PER_PAGE}"
 # 取りに行くページ数の上限（WP が全ページに同じ中身を返す異常でビルドが止まらないようにするため）
 COLUMNS_MAX_PAGES = 50
+# 2ページ以上あるとき、一覧がそろうまで取り直す回数の上限
+COLUMNS_STABLE_ATTEMPTS = 3
 
 
-def fetch_all_columns(fetch):
+class ColumnsChangedWhilePaging(ValueError):
+    """取り直しても記事の並びがそろわない（ビルドの間に記事の公開・非公開が続いた）"""
+
+
+def _column_ids(columns):
+    return [c.get("id") if isinstance(c, dict) else None for c in columns]
+
+
+def _stable_columns(fetch):
+    """複数ページにまたがる一覧を、取得の途中の公開・非公開でずれていないものにする。
+
+    /columns は公開日の新しい順に per_page 件ずつ切るので、1ページ目と2ページ目の取得の間に1件公開されると
+    前のページの末尾が次のページの先頭にも出て（二重）、1件非公開になると境目の記事が飛ぶ（抜け）。抜けた記事は
+    build-columns.py が「古いファイル」として消し、sitemap と feed からも外れる。
+    そこで2ページ以上あるときは、別の _cb を付けて（サーバー側のキャッシュを通さず）取り直し、記事の id の並びが
+    2回続けて同じで重複も無いものだけを返す。そろわなければ失敗させる（古いページは消さない）。
+    1ページに収まるときは1回の応答なので、ずれは起きず取り直さない。
+    """
+    import time
+
+    columns = fetch_all_columns(fetch, cache_buster="")
+    if not isinstance(columns, list) or len(columns) < COLUMNS_PER_PAGE:
+        return columns
+    run = int(time.time())
+    for attempt in range(1, COLUMNS_STABLE_ATTEMPTS + 1):
+        again = fetch_all_columns(fetch, cache_buster=f"{run}-{attempt}")
+        if not isinstance(again, list):
+            return again
+        ids = _column_ids(again)
+        if ids == _column_ids(columns) and len(set(ids)) == len(ids):
+            return again
+        columns = again
+    raise ColumnsChangedWhilePaging(
+        f"columns: the list changed while paging {COLUMNS_STABLE_ATTEMPTS + 1} times in a row "
+        "(posts were published or unpublished during the build); keeping the existing pages")
+
+
+def fetch_all_columns(fetch, cache_buster=None):
     """コラムの一覧を全ページ取る（fetch は bm_build.fetch_json と同じ呼び方の関数）。
 
     columns API は per_page を守る（X-WP-Total が件数・X-WP-TotalPages がページ数）。1ページ目だけ取ると
     101件目以降が一覧に入らず、build-columns.py がそのページを「古いファイル」として消し、sitemap と feed からも
     外れる。ページ数の超過は 200 の空配列で返るので、per_page より少ない件数が返ったページで終わる。
     配列でない応答は呼び出し側の require_records に判定させるため、そのまま返す。
+    cache_buster を省くと、ページの境目のずれを取り直しで防いだ一覧を返す（_stable_columns）。
+    cache_buster を渡すと全ページを1回だけ取る（空でなければ各 URL にその _cb を付ける）。
     """
+    if cache_buster is None:
+        return _stable_columns(fetch)
     columns = []
     for page in range(1, COLUMNS_MAX_PAGES + 1):
-        batch = fetch(f"{COLUMNS_API}&page={page}")
+        url = f"{COLUMNS_API}&page={page}"
+        if cache_buster:
+            url += f"&_cb={cache_buster}"
+        batch = fetch(url)
         if not isinstance(batch, list):
             return batch
         columns.extend(batch)
