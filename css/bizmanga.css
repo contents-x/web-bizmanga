@@ -2595,9 +2595,11 @@ a.bm-news-thumb:hover .bm-news-thumb-crop { transform: scale(1.05); }
     padding: 10px 0;
     margin-bottom: 28px;
   }
+  /* 画面の端までチップを流すため、親 .bm-container の左右の余白（clamp(16px, 3vw, 24px)）と同じだけ外へ広げる。
+     以前は一律 20px で、余白が 16px の幅（390px など）では左右に 4px ずつはみ出していた（2026-12-02） */
   .bm-column-filter-list {
-    padding: 0 20px;
-    margin: 0 -20px;
+    padding: 0 clamp(16px, 3vw, 24px);
+    margin: 0 calc(-1 * clamp(16px, 3vw, 24px));
   }
   .bm-column-filter-chip {
     font-size: 12px;
