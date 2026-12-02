@@ -41,8 +41,8 @@ DENY_DIRS = (
 
 def tracked_files():
     """公開の候補: git 管理下のファイル＋.gitignore されていない新しいファイルのうち、いまディスクにあるもの。
-    デプロイでは tools/build-services.py が先にページを作り直す（追加・削除がありうる）ので、
-    コミット済みの一覧ではなく「作り直した後の作業ツリー」を正とする。.gitignore 対象（秘密・作業ファイル）は拾わない"""
+    デプロイ（.github/workflows/pages.yml）はページを作り直さず、作業ツリーを集めるだけ（生成ページは build-*.yml が
+    コミットする）。.gitignore 対象（秘密・作業ファイル）は拾わない"""
     out = subprocess.run(["git", "-c", "core.quotepath=false", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
                          cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8")
     return sorted({p for p in out.split("\0") if p and (ROOT / p).is_file()})

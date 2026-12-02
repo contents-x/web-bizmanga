@@ -520,76 +520,7 @@
 }
 .lpv2-btn--accent-on-dark:hover { box-shadow: 7px 7px 0 var(--lpv2-yellow); }
 
-/* ------------------------------------------------------------------
- * 5. Sticky chapter nav (TOC)
- * ------------------------------------------------------------------ */
-.lpv2-toc {
-  position: sticky;
-  /* 固定ヘッダー（--bm-header-height: 72px）の下端に貼り付ける。旧ヘッダー高さの 68px は
-     4px ヘッダーに潜る（SPEC §0.6）。2026-10 時点でこの目次を使うページは無い */
-  top: var(--bm-header-height, 72px);
-  z-index: 40;
-  background: var(--lpv2-ink);
-  color: #fff;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
-  overflow: hidden;
-}
-.lpv2-toc-inner {
-  display: flex; align-items: center; gap: 0;
-  max-width: 1320px; margin: 0 auto;
-  padding: 0 24px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.lpv2-toc-inner::-webkit-scrollbar { display: none; }
-
-.lpv2-toc-label {
-  flex-shrink: 0;
-  font-family: var(--lpv2-font-mono);
-  font-size: 11px; font-weight: 900;
-  letter-spacing: 0.32em; text-transform: uppercase;
-  color: var(--lpv2-accent);
-  padding: 16px 20px 16px 0;
-  border-right: 1px solid rgba(255,255,255,0.12);
-  margin-right: 16px;
-}
-
-.lpv2-toc-list {
-  display: flex; align-items: center; gap: 4px;
-  list-style: none; margin: 0; padding: 0;
-}
-.lpv2-toc-link {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 16px 16px;
-  font-family: var(--lpv2-font-sans);
-  font-size: 13px; font-weight: 700;
-  letter-spacing: 0.04em;
-  color: rgba(255,255,255,0.7);
-  text-decoration: none;
-  white-space: nowrap;
-  position: relative;
-  transition: color 0.2s ease;
-}
-.lpv2-toc-link::after {
-  content: ""; position: absolute; left: 16px; right: 16px; bottom: 10px;
-  height: 2px; background: var(--lpv2-accent);
-  transform: scaleX(0); transform-origin: left;
-  transition: transform 0.22s ease;
-}
-.lpv2-toc-link:hover { color: #fff; }
-.lpv2-toc-link.is-active { color: #fff; }
-.lpv2-toc-link.is-active::after { transform: scaleX(1); }
-.lpv2-toc-link__num {
-  font-family: var(--lpv2-font-mono);
-  font-size: 10px; font-weight: 900;
-  letter-spacing: 0.2em;
-  color: var(--lpv2-accent);
-}
-@media (max-width: 720px) {
-  .lpv2-toc-label { padding: 12px 14px 12px 0; font-size: 10px; letter-spacing: 0.22em; margin-right: 10px; }
-  .lpv2-toc-link { padding: 12px 12px; font-size: 12px; }
-  .lpv2-toc-link::after { bottom: 6px; left: 12px; right: 12px; }
-}
+/* 5.（章目次バー .lpv2-toc は撤去済み。CSS も 2026-11-30 に削除） */
 
 /* ------------------------------------------------------------------
  * 6. Manifest (intro statement + KPI strip)
@@ -1558,10 +1489,10 @@
 }
 
 /* ------------------------------------------------------------------
- * 19. LP CASE STUDY (pm-case-*) — recruit-manga 専用
- *   build-lp-cases.py が出力する .pm-case-* クラスを v2 デザインで整える。
- *   recruit-manga.html のみ bm-lp-v2.css をロードするため、ここでの定義は
- *   他7本の用途別LP（bm-lp-template.css系）に影響しない。
+ * 19. LP CASE STUDY (pm-case-*) — 旧マークアップ用
+ *   以前の build-lp-cases.py が出していた .pm-case-* 用。今のビルドは .lpv2-case*（§ 上の CASE STUDY）を出すので、
+ *   2026-11-30 時点でこのブロックの規則はどのページにも当たらない。bm-lp-v2.css は用途別LP 8本を含む14ページが読む
+ *   （旧 bm-lp-template.css は削除済み）。
  * ------------------------------------------------------------------ */
 .pm-cases-static {
   background: var(--lpv2-cream);

@@ -6,7 +6,6 @@
    - <element data-fuwa>          スクロールで下から弾むように出現
    - <element data-fuwa-delay="0.2">  0.2 秒遅延
    - <element data-fuwa-float>    出現後も上下にゆっくり浮遊
-   - <element data-fuwa-parallax="0.3">  スクロール量×0.3 で背景をずらす（パララックス）
    - <body data-fuwa-auto>        body に付けると主要要素を自動検出して data-fuwa を付与
 
    prefers-reduced-motion: reduce のユーザーには無効化される。
@@ -36,28 +35,14 @@
         'main p',
         'main blockquote',
         'main article',
-        'main section > .pm-container > *',
         'main section > .mpc-container > *',
-        'main .pm-format-item',
-        'main .pm-faq-item',
-        'main .pm-related-card',
-        'main .pm-case-card',
-        'main .pm-flow-step-row',
-        'main .pm-merit-item',
-        'main .pm-pain-item',
         'main .bm-works-card',
-        'main .bm-work-related-card',
       ];
       try {
         document.querySelectorAll(autoSelectors.join(',')).forEach(function (el) {
           // 既存の独自アニメ要素 (class 名が動的アニメを持っているもの) はスキップ
           if (el.hasAttribute('data-fuwa')) return;
-          if (el.classList.contains('mpc-pain-card')) return;
-          if (el.classList.contains('mpc-criteria-card')) return;
           if (el.classList.contains('mpc-map-pin')) return;
-          if (el.classList.contains('mpc-stat')) return;
-          if (el.classList.contains('mpc-h1')) return;
-          if (el.classList.contains('flow-step')) return;
           el.setAttribute('data-fuwa', '');
         });
       } catch (e) { /* noop */ }
@@ -89,28 +74,7 @@
       });
     }
 
-    // ---------- 3. Parallax (subtle) ----------
-    var parallaxTargets = document.querySelectorAll('[data-fuwa-parallax]');
-    if (parallaxTargets.length) {
-      var ticking = false;
-      function updateParallax() {
-        var y = window.scrollY;
-        parallaxTargets.forEach(function (el) {
-          var speed = parseFloat(el.dataset.fuwaParallax) || 0.3;
-          el.style.transform = 'translate3d(0, ' + (y * speed * -0.1) + 'px, 0)';
-        });
-        ticking = false;
-      }
-      window.addEventListener('scroll', function () {
-        if (!ticking) {
-          requestAnimationFrame(updateParallax);
-          ticking = true;
-        }
-      }, { passive: true });
-      updateParallax();
-    }
-
-    // ---------- 4. Smooth anchor scroll (CSS scroll-behavior の補強) ----------
+    // ---------- 3. Smooth anchor scroll (CSS scroll-behavior の補強) ----------
     document.addEventListener('click', function (e) {
       // 他のハンドラーが処理済みのクリック（お客様の声の関連事例カード等）には関与しない
       if (e.defaultPrevented) return;

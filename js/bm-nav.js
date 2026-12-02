@@ -673,7 +673,7 @@
   });
 
   // ===== TOPに戻るボタン（フルスクリーンheroがあるページのみ） =====
-  var hasFullHero = document.querySelector('.str-hero, .uc-hero, .mt-hero');
+  var hasFullHero = document.querySelector('.uc-hero, .mt-hero');
   if (hasFullHero) {
     var topBtn = document.createElement('button');
     topBtn.className = 'bm-back-to-top';

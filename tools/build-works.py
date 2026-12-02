@@ -26,7 +26,6 @@ import html
 import json
 import pathlib
 import re
-from datetime import date
 import sys
 from bm_build import API_BASE, SITE_URL
 from bm_build import (
@@ -756,7 +755,6 @@ def generate_category_pages(works):
             "{{url}}": f"{SITE}/works/category/{slug}",
             # ビルド日ではなく所属作品の実更新日の最大値を使う（毎日変わる嘘の更新日を防ぐ。
             # APIにmodified_ymdが無い間は従来通りビルド日にフォールバック） 2026-06-12
-            "{{last_modified}}": (max((w.get("modified_ymd") or "" for w in matched), default="") or date.today().isoformat()) + "T03:00:00+09:00",
         }
         out = render_template(template, replacements)
         write_text(CATEGORY_DIR / f"{slug}.html", out)
@@ -854,7 +852,7 @@ def _build():
 
     bm_works = filter_for_bm(all_works)
     print(f"Total works from WP: {len(all_works)}")
-    print(f"BizManga works (show_site='both'): {len(bm_works)}")
+    print(f"BizManga works (shown on BizManga): {len(bm_works)}")
 
     update_works_html(bm_works)
     generate_details(bm_works)
