@@ -89,6 +89,84 @@ class BuildTests(unittest.TestCase):
                     bm_build.fetch_json('https://example.test')
             self.assertEqual(opened.call_count, bm_build.FETCH_ATTEMPTS)
 
+    def test_api_fetches_bypass_the_wordpress_cache(self):
+        # WP API の応答はサーバー側でしばらくキャッシュされるので、ビルドは実行ごとに変わる _cb を付けて取る
+        import bm_build
+        api = bm_build.API_BASE + '/columns?site=bizmanga&per_page=100&page=1'
+        busted = bm_build.bypass_api_cache(api)
+        self.assertTrue(busted.startswith(api + '&_cb='), busted)
+        self.assertEqual(bm_build.bypass_api_cache(bm_build.API_BASE + '/works'),
+                         bm_build.API_BASE + '/works?_cb=' + bm_build._CACHE_BUSTER)
+        self.assertEqual(bm_build.bypass_api_cache(api + '&_cb=20261129'), api + '&_cb=20261129',
+                         'a caller that already busts the cache keeps its own value')
+        self.assertEqual(bm_build.bypass_api_cache('https://example.test/x'), 'https://example.test/x')
+
+    def test_columns_are_fetched_from_every_page(self):
+        # 1ページ目（per_page=100）だけだと 101 件目以降のページが「古いファイル」として消される
+        from bm_content import COLUMNS_PER_PAGE, fetch_all_columns
+        pages = {1: [{'id': i} for i in range(COLUMNS_PER_PAGE)], 2: [{'id': 'last'}]}
+        asked = []
+
+        def fake_fetch(url):
+            page = int(re.search(r'[?&]page=(\d+)', url)[1])
+            asked.append(page)
+            return pages.get(page, [])
+
+        self.assertEqual(len(fetch_all_columns(fake_fetch)), COLUMNS_PER_PAGE + 1)
+        self.assertEqual(asked, [1, 2, 1, 2], 'two or more pages are fetched again to check the list did not move')
+        asked.clear()
+        pages = {1: [{'id': 1}]}
+        self.assertEqual(fetch_all_columns(fake_fetch), [{'id': 1}])
+        self.assertEqual(asked, [1], 'a short first page is the last page (one answer, nothing to re-check)')
+        self.assertEqual(fetch_all_columns(lambda url: {'code': 'error'}), {'code': 'error'},
+                         'a non-list answer is left to require_records')
+
+    def test_columns_published_while_paging_are_not_doubled_or_dropped(self):
+        # 2026-12-02 レビュー指摘: 1ページ目と2ページ目の取得の間に記事が公開・非公開になると、境目の記事が二重に入るか抜ける
+        from bm_content import COLUMNS_PER_PAGE, ColumnsChangedWhilePaging, fetch_all_columns
+        n = COLUMNS_PER_PAGE
+
+        def listing(ids):
+            return {p + 1: [{'id': i} for i in ids[p * n:(p + 1) * n]] for p in range((len(ids) + n - 1) // n)}
+
+        before = list(range(n + 1))          # 公開日の新しい順に id 0..100
+        after_publish = ['new'] + before     # 1件公開されると全部が1つ後ろへずれる
+        states = [listing(before), listing(after_publish), listing(after_publish)]
+        urls = []
+
+        def moving_fetch(url):
+            urls.append(url)
+            page = int(re.search(r'[?&]page=(\d+)', url)[1])
+            # 1回目の一覧の2ページ目を取る直前に公開された、という順番を作る
+            state = states[0] if len(urls) == 1 else states[1]
+            return state.get(page, [])
+
+        got = fetch_all_columns(moving_fetch)
+        ids = [c['id'] for c in got]
+        self.assertEqual(ids, after_publish, 'the re-fetched, stable list is used')
+        self.assertEqual(len(ids), len(set(ids)), 'no article appears twice')
+        self.assertTrue(all('_cb=' in u for u in urls[2:]), 're-fetches bypass the server cache with their own _cb')
+        self.assertEqual(len({re.search(r'_cb=([^&]+)', u)[1] for u in urls[2:]}), 2,
+                         'each re-fetch uses a different _cb')
+
+        # 取り直すたびに並びが変わり続けるなら、古いページを消さないよう失敗させる
+        counter = {'n': 0}
+
+        def always_moving(url):
+            page = int(re.search(r'[?&]page=(\d+)', url)[1])
+            if page == 1:
+                counter['n'] += 1
+            return listing([f"x{counter['n']}"] + before).get(page, [])
+
+        with self.assertRaises(ColumnsChangedWhilePaging):
+            fetch_all_columns(always_moving)
+
+        # 2回続けて同じでも、同じ記事が2回出る応答は使わない
+        duplicated = listing(before[:n] + [before[n - 1]])
+
+        with self.assertRaises(ColumnsChangedWhilePaging):
+            fetch_all_columns(lambda url: duplicated.get(int(re.search(r'[?&]page=(\d+)', url)[1]), []))
+
     def test_only_bizmanga_works_are_validated(self):
         from bm_build import bizmanga_works
         works = [
@@ -573,7 +651,7 @@ class StaticBuildIssue86Tests(unittest.TestCase):
     def test_generator_steps_skip_while_wordpress_maintenance_is_on(self):
         # js/bm-wp-config.js の maintenance: true の間は WP から何も取り込まない（SPEC.md「WordPress 一時停止スイッチ」）。
         # ゲートより後ろの手順は全部 if: steps.gate.outputs.skip != 'true' を持つこと（feed の手順で漏れかけた。PR #95）
-        for workflow in ('build-works.yml', 'build-columns.yml', 'build-lp-cases.yml'):
+        for workflow in ('build-works.yml', 'build-columns.yml', 'build-lp-cases.yml', 'build-artists.yml'):
             with self.subTest(workflow=workflow):
                 source = (ROOT / '.github/workflows' / workflow).read_text(encoding='utf-8')
                 steps = re.split(r'\n      - ', source.split('\n    steps:\n', 1)[1])
@@ -594,6 +672,88 @@ class StaticBuildIssue86Tests(unittest.TestCase):
                                        works.TEMPLATE_PATH.read_text(encoding='utf-8'))
         hero = re.search(r'<div class="bm-work-detail-thumb">\s*(<img[^>]*>)', page)[1]
         self.assertIn('width="192" height="300"', hero)
+
+    def test_root_pages_and_llms_txt_link_only_to_existing_pages(self):
+        # 消えたコラム（WP で slug を変えると自動ビルドが旧ページを消す）への内部リンクが、手書きのページと
+        # llms.txt に残っていた（/column/btob-manga-cvr-strategy ほか。2026-11-29 に削除・付け替え）。
+        # check-site.py は script/stylesheet しか見ないので、ここでリンク先のファイルがあることを確かめる
+        def exists(path):
+            path = path.split('#')[0].split('?')[0]
+            if path in ('', '/'):
+                return True
+            rel = path.lstrip('/')
+            return any((ROOT / c).is_file() for c in (rel, rel + '.html', rel.rstrip('/') + '/index.html'))
+
+        for source in sorted(ROOT.glob('*.html')) + [ROOT / 'llms.txt']:
+            text = source.read_text(encoding='utf-8')
+            links = set(re.findall(r'href="(/[^"/][^"]*|/)"', text))
+            links |= set(re.findall(r'https://bizmanga\.contentsx\.jp(/[^)\s"<>]*)', text))
+            for link in sorted(links):
+                with self.subTest(page=source.name, link=link):
+                    self.assertTrue(exists(link), f'{source.name} links to a missing page: {link}')
+
+    def test_sitemap_blocks_keep_their_place(self):
+        # 制作事例とコラムのビルドが自分のブロックを末尾に付け直していたため、交互に動くたびに中身が同じでも
+        # 順番だけが入れ替わり、毎晩2回の空のコミット・デプロイになっていた（11月だけで sitemap のコミット54回）
+        from xml.etree import ElementTree
+        builders = {'works': module('build-works.py'), 'columns': module('build-columns.py')}
+        records = {
+            'works': [{'id': 'review-work', 'category': '採用', 'modified_ymd': '2026-10-05'}],
+            'columns': [{'id': 7, 'slug': 'review-column', 'date_ymd': '2026-10-01', 'modified_ymd': '2026-10-05'}],
+        }
+        with tempfile.TemporaryDirectory(prefix='bm-sitemap-test-') as directory:
+            root = Path(directory)
+            (root / 'sitemap.xml').write_text((ROOT / 'sitemap.xml').read_text(encoding='utf-8'), encoding='utf-8')
+            outputs = []
+            for kind in ('works', 'columns', 'works', 'columns', 'works'):
+                with patch.object(builders[kind], 'ROOT', root), redirect_stdout(io.StringIO()):
+                    with output_batch(root):
+                        builders[kind].update_sitemap(records[kind])
+                outputs.append((root / 'sitemap.xml').read_text(encoding='utf-8'))
+        for later in outputs[2:]:
+            self.assertEqual(later, outputs[1], 'running the builders again in either order must not change the file')
+        final = outputs[-1]
+        ElementTree.fromstring(final)
+        order = [final.index(f'<!-- BUILD:{name} ') for name in ('WORKS', 'WORKS_CATEGORIES', 'COLUMNS')]
+        self.assertEqual(order, sorted(order), 'blocks stay where they were')
+        for name in ('WORKS', 'WORKS_CATEGORIES', 'COLUMNS'):
+            self.assertEqual(final.count(f'<!-- BUILD:{name} '), 1)
+        self.assertIn('/works/review-work</loc>', final)
+        self.assertIn('/column/review-column</loc>', final)
+
+    def test_og_image_size_is_declared_only_for_1200x630_images(self):
+        # 専用OG画像が無い作品は漫画の1ページ目（縦長）を使うので、1200x630 と申告しない
+        works = module('build-works.py')
+        template = works.TEMPLATE_PATH.read_text(encoding='utf-8')
+        page = 'https://cms.contentsx.jp/wp-content/uploads/2026/10/sample-01.webp'
+        without = works.build_detail_page({'id': 'no-og-image-sample', 'title_ja': 'S', 'gallery': [page]}, template)
+        self.assertIn(f'<meta property="og:image" content="{page}">', without)
+        self.assertNotIn('og:image:width', without)
+        with_og = next(p.stem for p in (ROOT / 'material/images/og/works').glob('*.webp'))
+        built = works.build_detail_page({'id': with_og, 'title_ja': 'S', 'gallery': [page]}, template)
+        self.assertIn('<meta property="og:image:width" content="1200">', built)
+        self.assertIn('<meta property="og:image:height" content="630">', built)
+        self.assertNotIn('{{', built)
+
+    def test_work_page_text_skips_missing_period_and_pages(self):
+        # WP に納期・ページが無い作品で「約—の制作期間」「全—ページ構成」と出ていた（2026-11-29 時点で12作品）
+        works = module('build-works.py')
+        template = works.TEMPLATE_PATH.read_text(encoding='utf-8')
+        cases = (
+            ({'gallery': ['https://example.test/1.webp'] * 8, 'spec': {'period': '3週間'}},
+             ['全8ページ構成', '約3週間の制作期間']),
+            ({'gallery': ['https://example.test/1.webp'] * 8}, ['全8ページ構成']),
+            ({'spec': {'period': '3週間'}}, ['約3週間の制作期間']),
+            ({}, []),
+        )
+        for client in ('', 'サンプル社'):
+            for extra, expected in cases:
+                with self.subTest(client=client, extra=extra):
+                    page = works.build_detail_page(dict(extra, id='sample', title_ja='Sample', client=client), template)
+                    about = re.search(r'<h2>この事例について</h2>\s*<p>(.*?)</p>', page, re.S)[1]
+                    self.assertNotIn('—', about)
+                    for phrase in expected:
+                        self.assertIn(phrase, about)
 
     def test_templates_match_root_pages(self):
         def csp(text):
@@ -620,8 +780,34 @@ class StaticBuildIssue86Tests(unittest.TestCase):
 class PublishTests(unittest.TestCase):
     """Exercise rebases against a local bare remote, never the project remote."""
 
+    def test_every_generator_triggers_a_deploy(self):
+        # 生成物の push（GITHUB_TOKEN）は push イベントを起動しないので、pages.yml が workflow_run で全部の完了を待つ。
+        # 1つでも漏れると、そのビルドを手で動かした分が本番に出ない（build-artists.yml で漏れていた）
+        pages = (ROOT / '.github/workflows/pages.yml').read_text(encoding='utf-8')
+        listed = re.findall(r'"([^"]+)"', re.search(r'^\s+workflows: \[(.*)\]$', pages, re.M)[1])
+        generators = sorted((ROOT / '.github/workflows').glob('build-*.yml'))
+        self.assertTrue(generators)
+        for path in generators:
+            with self.subTest(workflow=path.name):
+                name = re.search(r'^name: (.+)$', path.read_text(encoding='utf-8'), re.M)[1].strip()
+                self.assertIn(name, listed)
+
+    def test_generators_and_deploy_have_a_time_limit(self):
+        # 既定の6時間だと、応答の遅い WP が共有の concurrency group をふさいで他の生成・公開を止める
+        for path in sorted((ROOT / '.github/workflows').glob('build-*.yml')) + [ROOT / '.github/workflows/pages.yml']:
+            with self.subTest(workflow=path.name):
+                self.assertRegex(path.read_text(encoding='utf-8'), r'\n    timeout-minutes: \d+\n')
+
+    def test_deploy_is_retried_once(self):
+        # deploy-pages はアップロード直後に成果物を見つけられず失敗することがある（2026-11 に9日で7回）
+        pages = (ROOT / '.github/workflows/pages.yml').read_text(encoding='utf-8')
+        self.assertEqual(pages.count('uses: actions/deploy-pages@'), 2)
+        first = pages.split('id: deployment\n', 1)[1].split('\n      - ', 1)[0]
+        self.assertIn('continue-on-error: true', first)
+        self.assertIn("steps.deployment.outcome == 'failure'", pages.split('id: deployment_retry', 1)[0].rsplit('- name:', 1)[1])
+
     def test_generators_keep_pending_runs_and_checkout_latest_branch(self):
-        for workflow in ('build-works.yml', 'build-columns.yml', 'build-lp-cases.yml'):  # rank-tracker.yml は不可侵領域のため対象外
+        for workflow in ('build-works.yml', 'build-columns.yml', 'build-lp-cases.yml', 'build-artists.yml'):  # rank-tracker.yml は不可侵領域のため対象外
             with self.subTest(workflow=workflow):
                 source = (ROOT / '.github/workflows' / workflow).read_text(encoding='utf-8')
                 concurrency = re.search(r'^concurrency:\n((?: {2}[^\n]+\n)+)', source, re.M)[1]

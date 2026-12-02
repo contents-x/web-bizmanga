@@ -2,7 +2,7 @@
  * BizManga 日本語禁則処理 (JS)
  *
  * 対象セレクタ内のテキストについて以下を適用:
- *  1. 「...」『...』 の内側を改行禁止 (nowrap spanで包む)
+ *  1. 「...」『...』 の内側を改行禁止 (nowrap spanで包む。枠に収まらない長さのものは折り返しを許す)
  *  2. 末尾2文字を word joiner (U+2060) で結合し、1文字孤立を防止
  *
  * CSS の text-wrap: balance/pretty だけでは防げない日本語特有の
@@ -92,11 +92,62 @@
     lastNode.nodeValue = t.slice(0, trimmed.length - 2) + newLastTwo + t.slice(trimmed.length);
   }
 
+  /** 枠より長い「...」は nowrap のままだと枠からはみ出す（コラム一覧のカードで 40 文字の引用が
+      幅 360px の画面で 216px はみ出していた。2026-11-29）。枠に収まらないものだけ折り返しを許す。
+      幅は Web フォントの読み込み・画面幅の変化で変わるので、そのたびに測り直す。
+      span ごとに「書き換え→測る」を繰り返すと、そのたびにレイアウトの再計算が起きて重い（コラム一覧のように
+      対象が多いページでスクロールが引っかかる）。全要素をまとめて「測る→書く→測る→書く」の順で処理する（2026-12-02） */
+  function fitQuotes(els) {
+    var groups = [];
+    els.forEach(function (el) {
+      var spans = el.querySelectorAll(".bm-kinsoku-nobr");
+      if (spans.length) groups.push({ el: el, spans: spans });
+    });
+    if (!groups.length) return;
+    // 1) 測る: 枠の幅（span の折り返しでは変わらない）
+    groups.forEach(function (g) {
+      var cs = getComputedStyle(g.el);
+      g.avail = g.el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    });
+    // 非表示（幅0）の要素は測れないので触らない
+    groups = groups.filter(function (g) { return g.avail > 0; });
+    // 2) 書く: いったん全部 nowrap に戻す
+    groups.forEach(function (g) {
+      Array.prototype.forEach.call(g.spans, function (span) { span.style.whiteSpace = "nowrap"; });
+    });
+    // 3) 測る: nowrap のときの幅
+    groups.forEach(function (g) {
+      g.over = Array.prototype.map.call(g.spans, function (span) {
+        return span.getBoundingClientRect().width > g.avail;
+      });
+    });
+    // 4) 書く: 枠に収まらないものだけ折り返しを許す
+    groups.forEach(function (g) {
+      Array.prototype.forEach.call(g.spans, function (span, i) {
+        if (g.over[i]) span.style.whiteSpace = "normal";
+      });
+    });
+  }
+
+  var appliedEls = [];
+  var lastWidth = null;
+
   function apply(el) {
     if (!el || el[FLAG]) return;
     protectQuotes(el);
     joinTailChars(el);
     el[FLAG] = true;
+    appliedEls.push(el);
+  }
+
+  /** force でなければ、横幅が変わったときだけ測り直す（スマホのスクロールでアドレスバーが出入りすると
+      高さだけが変わる resize が続けて来るため）。描き直しでページから外れた要素は手放す */
+  function refit(force) {
+    var width = window.innerWidth;
+    if (force !== true && width === lastWidth) return;
+    lastWidth = width;
+    appliedEls = appliedEls.filter(function (el) { return el.isConnected; });
+    fitQuotes(appliedEls);
   }
 
   function run() {
@@ -104,7 +155,15 @@
       var els = document.querySelectorAll(sel);
       Array.prototype.forEach.call(els, apply);
     });
+    refit(true);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { refit(true); });
   }
+
+  var refitTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(refitTimer);
+    refitTimer = setTimeout(refit, 150);
+  }, { passive: true });
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", run);

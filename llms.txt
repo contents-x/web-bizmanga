@@ -1,5 +1,5 @@
 # BizManga（ビズマンガ）
-# Last updated: 2026-09-23
+# Last updated: 2026-11-29
 # Version: 1.6
 
 > マンガの力でビジネスを動かす。業界最安値級の料金帯で、採用・営業・研修・会社紹介・商品紹介・IRなどに対応するB2B向けビジネスマンガ制作サービス。Contents X 株式会社が運営。
@@ -96,11 +96,10 @@ BizMangaの独自の制作メソッドは、著作権リスクを最小化する
 
 ## 主要ページ
 
-- [トップページ](https://bizmanga.contentsx.jp/) — サービス概要、ギャラリー、制作フロー
+- [トップページ](https://bizmanga.contentsx.jp/) — サービス概要、ギャラリー
 - [BizMangaの強み](https://bizmanga.contentsx.jp/strength) — 他社との違い、選ばれる理由
 - [マンガの種類](https://bizmanga.contentsx.jp/manga-types) — 対応ジャンル・表現スタイル
 - [活用シーン](https://bizmanga.contentsx.jp/use-cases) — 業界別活用事例
-- [制作フロー](https://bizmanga.contentsx.jp/#flow) — 発注から納品までの流れ
 - [料金](https://bizmanga.contentsx.jp/pricing) — 料金体系・見積もり相談
 - [制作事例](https://bizmanga.contentsx.jp/works) — 過去の制作実績ギャラリー
 - [ビズ書庫](https://bizmanga.contentsx.jp/biz-library) — 公開漫画コンテンツ一覧
@@ -118,15 +117,13 @@ BizMangaの独自の制作メソッドは、著作権リスクを最小化する
 - [なぜ今、ビジネスに漫画なのか？](https://bizmanga.contentsx.jp/column/why-business-manga) — 脳科学的根拠と市場動向から解説
 - [ビジネス漫画の効果とは？](https://bizmanga.contentsx.jp/column/business-manga-effect) — 記憶定着率・理解速度の科学的データ
 - [4コマ漫画をビジネス活用するには？](https://bizmanga.contentsx.jp/column/4koma-business-guide) — 市場動向から制作プロセスまで
-- [4コマ漫画の簡単な作り方とビジネス活用法](https://bizmanga.contentsx.jp/column/4koma-howto) — AI・スマホ対策まで
-- [漫画の「プロット」とは？](https://bizmanga.contentsx.jp/column/manga-plot-guide) — あらすじとの違い、作り方
+- [漫画の「プロット」とは？](https://bizmanga.contentsx.jp/column/manga-plot-guide-2) — あらすじとの違い、作り方
 - [BtoB漫画でCVR改善（SaaS編）](https://bizmanga.contentsx.jp/column/btob-manga-cvr-saas) — SaaS企業の漫画活用戦略
-- [BtoB漫画でCVR改善戦略](https://bizmanga.contentsx.jp/column/btob-manga-cvr-strategy) — 業界別CVR改善データ
 - [BtoB漫画LPでリード獲得](https://bizmanga.contentsx.jp/column/btob-manga-lp-lead-generation) — LP×漫画の相乗効果
 - [BtoB 4コマ漫画でリード獲得](https://bizmanga.contentsx.jp/column/btob-4koma-lead-generation) — 4コマ×リードジェネレーション
 - [パラパラ漫画動画のROI](https://bizmanga.contentsx.jp/column/btob-video-parapara-manga-roi) — 動画×漫画のROI分析
 - [1コマ漫画のビジネス活用](https://bizmanga.contentsx.jp/column/1koma-business-manga) — 1コマで伝えるビジネスメッセージ
-- [X（Twitter）×ビジネス漫画](https://bizmanga.contentsx.jp/column/x-twitter-business-manga) — SNS×漫画のマーケティング戦略
+- [X（Twitter）×ビジネス漫画](https://bizmanga.contentsx.jp/column/x-twitter-business-manga-2) — SNS×漫画のマーケティング戦略
 - [漫画で営業力・採用力アップ](https://bizmanga.contentsx.jp/column/business-manga-sales-recruiting) — 営業・採用での漫画活用事例
 - [ビジネスマンガ制作の完全ガイド](https://bizmanga.contentsx.jp/column/business-manga-production-guide) — 7つのステップと費用相場
 

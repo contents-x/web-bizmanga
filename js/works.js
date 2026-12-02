@@ -717,6 +717,10 @@ function openVerticalViewer(key, data) {
   const pagesFrag = document.createDocumentFragment();
   for (let i = 1; i <= data.pages; i++) {
     const img = document.createElement('img');
+    // 読み込む前の高さを1ページ目の縦横比で確保する。高さ0のままだと（.modal-manga img は content-visibility:auto）
+    // 全ページが画面内にあると見なされ、lazy でも開いた瞬間に全ページを取りにいく（Issue #114。2026-11-29 計測:
+    // 30ページ 14.1MB を3秒で取得）。'auto' 付きなので、読み込んだ後はその画像の実際の縦横比になる
+    if (data.pageWidth && data.pageHeight) img.style.aspectRatio = 'auto ' + data.pageWidth + ' / ' + data.pageHeight;
     img.src = getImageSrc(data, i - 1);
     img.alt = `${data.title} - ${i}ページ`;
     img.loading = i <= 3 ? 'eager' : 'lazy';
@@ -732,6 +736,11 @@ function openVerticalViewer(key, data) {
   for (let i = 0; i < data.pages; i++) {
     const img = document.createElement('img');
     img.className = 'modal-thumb-item' + (i === 0 ? ' active' : '');
+    // サムネイルは本文と同じ原寸の画像なので、すぐ読むと「本文の2ページ目以降は lazy」が意味を失い、
+    // 開いた瞬間に全ページを取りにいく（Issue #114。2026-11-29 計測: 30ページ 14.1MB を3秒で取得）。
+    // スマホではサムネイル列は display:none なので、lazy なら読まない。PC は列の表示位置に近づいた分だけ読む
+    img.loading = 'lazy';
+    img.decoding = 'async';
     img.src = getImageSrc(data, i);
     img.alt = 'P' + (i + 1);
     const idx = i;
@@ -800,6 +809,11 @@ function openManga(key) {
   probe.src = firstSrc;
 
   function proceedOpen() {
+    // 1ページ目の実寸を覚えておく（縦読みで、読み込む前のページの高さを確保するのに使う。openVerticalViewer）
+    if (probe.naturalWidth > 0 && probe.naturalHeight > 0) {
+      data.pageWidth = probe.naturalWidth;
+      data.pageHeight = probe.naturalHeight;
+    }
     // 縦長自動検出: 共通ヘルパーで閾値一元管理
     if (window.bmViewType && window.bmViewType.isVerticalByRatio(probe.naturalWidth, probe.naturalHeight)) {
       data.viewType = 'vertical';
@@ -1014,11 +1028,20 @@ function waitForImage(imgEl, callback, timeout) {
   setTimeout(finish, timeout || 3000);
 }
 
+// 0始まりのページ番号 → そのページを含む見開きの番号（spreads は [1,2], [3,4], … なので 0,1 → 0、2,3 → 1）。
+// 以前は Math.ceil(page / 2) で、2ページ目（偶数の左ページ）が次の見開きに化けていた
+function spreadIndexOfPage(pageIndex) {
+  return Math.max(0, Math.floor(pageIndex / 2));
+}
+
 function showSpread(index, onReady) {
   if (index < 0 || index >= spreads.length) return;
   currentSpread = index;
   const spread = spreads[index];
   const rightNum = spread[0];
+  // 見開き（PC）で進めたページを、スマホ幅の1ページ表示の番号にもそろえる。そろえないと、見開きの途中で
+  // 窓の大きさが変わる（タブレットを回すなど）と、resize の処理が古い番号（0）から見開きを決めて1ページ目に戻っていた
+  currentMobilePage = rightNum - 1;
   const leftNum = spread[1];
 
   const areaHeight = Math.max(bookArea.clientHeight - 40, 200);
@@ -1381,7 +1404,7 @@ function mobileFlipTo(index, direction) {
     currentMobilePage = index;
     mobilePage.src = spreadPageSrc(currentMangaPath, currentMobilePage + 1);
     watchImgLoad(mobilePage, mobileContainer);
-    currentSpread = currentMobilePage === 0 ? 0 : Math.ceil(currentMobilePage / 2);
+    currentSpread = spreadIndexOfPage(currentMobilePage);
     updateSpreadUI();
     isSpreadAnimating = false;
   }, FLIP_DURATION + 30);
@@ -1471,8 +1494,7 @@ navScrubber.addEventListener('input', () => {
     if (isPC()) {
       showSpread(val);
     } else {
-      const targetPage = val === 0 ? 0 : val * 2 - 1;
-      currentMobilePage = Math.min(targetPage, spreadTotalPages - 1);
+      currentMobilePage = Math.min(val * 2, spreadTotalPages - 1);  // 見開き val の右ページ
       mobilePage.src = spreadPageSrc(currentMangaPath, currentMobilePage + 1);
       currentSpread = val;
       updateSpreadUI();
@@ -1485,7 +1507,7 @@ window.addEventListener('resize', () => {
   if (!mangaModal.classList.contains('open')) return;
   if (!mangaModal.classList.contains('mode-spread')) return;
   if (isPC()) {
-    currentSpread = currentMobilePage === 0 ? 0 : Math.ceil(currentMobilePage / 2);
+    currentSpread = spreadIndexOfPage(currentMobilePage);
     showSpread(currentSpread);
   } else {
     const spr = spreads[currentSpread];

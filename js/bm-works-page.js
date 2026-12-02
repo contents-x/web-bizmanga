@@ -3,7 +3,7 @@
  * - 全作品をbook.asahi.com風カードで一覧表示
  * - カテゴリフィルター
  * - クリックで制作事例モーダル（Hero同様の2カラム）
- * - WordPress API優先、フォールバックはローカルデータ
+ * - 初期表示は静的カード（build-works.py の出力）。WordPress API のデータが届いたら作り直す（手書きの予備データは持たない）
  */
 (function() {
   'use strict';
@@ -21,30 +21,6 @@
   function workHref(id) {
     return STATIC_WORK_IDS[id] ? '/works/' + encodeURIComponent(id) : '/biz-library?manga=' + encodeURIComponent(id);
   }
-
-  // ===== フォールバック用データ =====
-  var FALLBACK_WORKS = [
-    { id: 'seko', title_ja: '施工会社紹介', pages: 8, category: '営業',
-      media: ['営業ツール'], spec: { pages: '8P', period: '10日間' },
-      point: '施工実績を漫画でビジュアル化。',
-      comment: '信頼感が増しました。' },
-    { id: 'life-buzfes', title_ja: 'ライフバズフェス', pages: 8, category: 'プロモーション',
-      media: ['イベント', 'SNS'], spec: { pages: '8P', period: '10日間' },
-      point: 'イベント告知を漫画で訴求。',
-      comment: '集客効果がありました。' },
-    { id: 'lady-column', title_ja: 'レディコラム', pages: 6, category: 'その他',
-      media: ['Webコラム'], spec: { pages: '6P', period: '1週間' },
-      point: 'コラム連載の漫画化。',
-      comment: 'PVが伸びました。' },
-    { id: 'ichinohe-home', title_ja: '一戸ホーム', pages: 22, category: '営業',
-      media: ['営業ツール', 'Web掲載'], spec: { pages: '22P', period: '3週間' },
-      point: '住宅メーカーの魅力をストーリー漫画で伝える営業ツール。',
-      comment: '商談がスムーズになりました。' },
-    { id: 'bms-unso', title_ja: 'BMS運送', pages: 10, category: '創業ストーリー',
-      media: ['採用サイト', 'パンフレット'], spec: { pages: '10P', period: '2週間' },
-      point: 'リメイク版で新たな魅力を訴求。',
-      comment: '応募者の質が上がりました。' }
-  ];
 
   // ===== カテゴリ → カテゴリページ slug マップ =====
   // build-works.py の CATEGORY_PAGES と整合させる。
@@ -472,9 +448,16 @@
     }, { passive: true });
   }
 
-  // ===== 初期表示（フォールバック） =====
-  rebuildMap(FALLBACK_WORKS);
-  renderWorks(FALLBACK_WORKS, null);
+  // ===== 初期表示 =====
+  // 静的カード（build-works.py が WP から書き出したもの）をそのまま使い、クリックでモーダルを開けるようにする。
+  // モーダルの中身は WP のデータが届いてから（届く前・届かないときは、カードのリンクどおり個別ページ /works/{id} を開く）。
+  // 以前はここで手書きの5作品（FALLBACK_WORKS）を使っていたが、題名・ページ数・カテゴリが WP と違い、
+  // モーダルの「客先コメント」にお客様の実際のコメントではない仮の文を出していたので撤去した（2026-11-29）。
+  // 絞り込み・ページ送りも、WP に無いカテゴリ（プロモーション・創業ストーリー・その他）で5件分作られていた
+  if (hasStaticCards()) {
+    hydrateStaticCards();
+    staticHydrated = true;
+  }
 
   // ===== WP APIデータ到着時に再構築 =====
   window.addEventListener('bm-data-ready', function() {

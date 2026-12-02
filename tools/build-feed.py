@@ -7,7 +7,7 @@ build-columns.yml（コラムの定期ビルド）で build-columns.py の後に
 出力は WP のデータだけで決まり、実行時刻に依存しない（記事が変わらなければ feed.xml は
 バイト単位で同じ＝定期ビルドで空のコミットを作らない）。lastBuildDate は RSS の
 「チャンネルの内容が最後に変わった時刻」なので、載せる記事の最新の日付（公開日・更新日）にする。
-コラムは build-columns.py と同じ一覧（bm_content.COLUMNS_API）・同じ slug から /column/{slug} を作り、
+コラムは build-columns.py と同じ一覧（bm_content.fetch_all_columns。全ページ）・同じ slug から /column/{slug} を作り、
 更新日は記事ページ・sitemap と同じ決め方（bm_content.column_modified_ymd）にする。
 
 Usage:
@@ -21,7 +21,7 @@ import re
 import sys
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape, quoteattr
-from bm_content import COLUMNS_API, column_modified_ymd, make_slug
+from bm_content import column_modified_ymd, fetch_all_columns, make_slug
 from bm_pricing import normalize_price_text
 
 SITE_NAME = "ビズマンガ"
@@ -133,7 +133,7 @@ def render_feed(columns, news_items):
 
 def _build():
     # コラム取得（build-columns.py と同じ一覧。0件・ID欠落なら書かずに失敗し、既存の feed.xml を残す）
-    columns = require_records(fetch_json(COLUMNS_API), label="columns")
+    columns = require_records(fetch_all_columns(fetch_json), label="columns")
     print(f"コラム: {len(columns)}件取得")
 
     # ニュース取得（取れなければコラムだけで作る。Actions の画面に警告を出す）

@@ -529,7 +529,7 @@ Hero の 57〜64%（幅390〜860px）に来るので、66%までは `.86` 以上
 - ホーム・一覧ページのカードリンクは `/column/{slug}` を使用
 - ビルド: `tools/build-columns.py` + `.github/workflows/build-columns.yml`
 - RSS（`/feed.xml`）も同じワークフローで `tools/build-columns.py` の後に `tools/build-feed.py` が生成し、`feed.xml` もコミット対象（2026-10-15、Issue #86。それまでどのワークフローにも無く 2026-04-25 から更新されていなかった。#75 と同じ方式）。
-  - コラムは `build-columns.py` と同じ一覧（`bm_content.COLUMNS_API`、per_page=100）・同じslug（`make_slug`）で `/column/{slug}` を指す。ニュースは `news-detail?id=`（日付 `YYYY.MM.DD` も読む）。
+  - コラムは `build-columns.py` と同じ一覧（`bm_content.fetch_all_columns`。per_page=100 で全ページを取る。2026-11-29 までは1ページ目だけで、101件目以降が消える作りだった）・同じslug（`make_slug`）で `/column/{slug}` を指す。ニュースは `news-detail?id=`（日付 `YYYY.MM.DD` も読む）。
   - 並びは記事が最後に変わった日の新しい順で最大30件。`lastBuildDate` はその先頭の日付の 09:00 JST（実行時刻ではない＝記事が変わらなければ feed.xml は同じで、空のコミットを作らない）。日付が読めない記事は `pubDate` を省く。
   - コラム0件・ID欠落は書かずに失敗し既存の feed.xml を残す。ワークフローではフィードの失敗でコラムの公開を止めない（`continue-on-error`）。
 - **コラムの更新日は1か所で決める**（`tools/bm_content.py` の `column_modified_ymd`。2026-10-15、Issue #86）: 記事ページ（`dateModified`・`article:modified_time`・`last-modified`）、sitemap の `lastmod`、RSS の並び順が同じ値を使う。WP の `modified_ymd` が公開日より前（予約投稿など）または「今日」（一括更新の可能性）のときは公開日 `date_ymd` にする。以前は sitemap だけ WP の値をそのまま使い、公開日より前の lastmod が出ていた。
@@ -621,7 +621,8 @@ BizManga には**目的の異なる2種類の作品URL**が並列で存在する
 | `/works` | `js/bm-works-page.js` |
 | `/works/category/{slug}` | `js/bm-work-modal.js`（本対応で新設） |
 
-**`/works` のカード（2026-10-15 Issue #85）:** 静的カード（`build-works.py` の `build_card`）も、WP 取得後に `js/bm-works-page.js` が描き直すカード（20件ずつのページ送り）も、中身を `<a class="bm-works-card-link" href="/works/{id}">` で包む。普通のクリックは `preventDefault()` してモーダル、Cmd/Ctrl/Shift+クリック・中クリックはリンク本来の動き（新しいタブ・ウィンドウで個別ページ。判定は `bm-work-modal.js` と同じ）。以前は描き直したカードにリンクが無く、新しいタブで開けなかった。`show_site` が `bizmanga` だけの作品は静的な個別ページが無いので、リンク先は「詳細を見る」と同じく 404 ページ経由で `/biz-library?manga={id}` になる
+**`/works` のカード（2026-10-15 Issue #85）:** 静的カード（`build-works.py` の `build_card`）も、WP 取得後に `js/bm-works-page.js` が描き直すカード（20件ずつのページ送り）も、中身を `<a class="bm-works-card-link" href="/works/{id}">` で包む。普通のクリックは `preventDefault()` してモーダル、Cmd/Ctrl/Shift+クリック・中クリックはリンク本来の動き（新しいタブ・ウィンドウで個別ページ。判定は `bm-work-modal.js` と同じ）。以前は描き直したカードにリンクが無く、新しいタブで開けなかった。`show_site` が `bizmanga` だけの作品は静的な個別ページが無いので、リンク先は「詳細を見る」と同じく 404 ページ経由で `/biz-library?manga={id}` になる。
+初期表示は静的カードだけ（2026-11-29 に手書きの予備データ `FALLBACK_WORKS` を撤去。題名・ページ数・カテゴリが WP と違い、モーダルの「客先コメント」に実際のコメントではない仮の文を出していた）。WP のデータが届くまでは絞り込み・ページ送りを出さず、カードを押すと個別ページ `/works/{id}` を開く
 
 **`js/bm-work-modal.js`（静的ページ用の汎用モーダル）:**
 - 作品データは `<script type="application/json" id="bmWorksModalData">` からビルド時同梱で読む（カテゴリページはWP APIを読み込まないため。`build_category_works_json()` が生成、gallery は5枚まで）
@@ -1016,6 +1017,8 @@ WordPress 側の保守などで止めたいときに、**`js/bm-wp-config.js` �
 - **PCデフォルト**: spread
 - **SPデフォルト**: vertical
 - **ページ送り**: `waitForImage()` で画像読込完了を待ってからクリック解放
+- **縦読みの読み込み（2026-11-29 / Issue #114）**: 開いた瞬間に全ページを取りにいっていた（30ページ 14.1MB を3秒で取得）。原因は2つ: ①本文の画像が読み込み前は高さ0（`.modal-manga img` は `content-visibility:auto`）で、全ページが画面内と見なされ lazy が効かない ②サムネイル列（本文と同じ原寸画像）が即時読込。対策: `openManga()` が測った1ページ目の実寸（`data.pageWidth/pageHeight`）で各ページに `aspect-ratio: auto W / H` を付けて高さを確保し、サムネイルも `loading="lazy"` にする。スマホで開いて6秒で 7/30 ページ
+- **見開きとスマホ1ページ表示の番号**: `spreadIndexOfPage()`（0始まりのページ → `Math.floor(page / 2)`）で変換し、`showSpread()` がスマホ側の番号（`currentMobilePage`）もそろえる。以前は `Math.ceil` で偶数ページが次の見開きに化け、PC の見開き中に窓の大きさが変わると1ページ目に戻っていた（2026-11-29）
 - **先読み（2026-10 / Issue #84）**: 開いた直後（`openManga()`）とカードのホバーで最大4ページを先読みする。**作品のページ数を超えて読まない**（`Math.min(4, data.pages)`。ページ数は登録時にギャラリー枚数へ直してある）。以前は開いた直後に必ず2ページ目を読み、1ページの作品で存在しない `02.webp` が 404 になっていた
 - **書庫グリッドのページ送り**（18件/ページ、`updateGridPagination()`）: 端の「‹ Previous」「Next ›」は `disabled` 属性で止める（見た目は従来の `.disabled` クラス）。class だけだとマウスは止まってもキーボードの Enter で押せ、ページが 0 や総ページ数+1 になってグリッドが空になっていた（2026-10 / Issue #84）。押されたときもページ番号は 1〜総ページ数に収める
 - **フッター（biz-library）**: 背景 `#222` に文字 `#aaa`（リンク）/ `#999`（会社情報）/ `#8f8f8f`（コピーライト）、いずれも 4.5:1 以上。2026-05-14 の灰色→`#000` 一括置換で黒地に黒文字になっていたのを 2026-10 に戻した（Issue #84）。⚠️ 灰色の一括置換をするときは背景が暗い箇所を除外する
@@ -1184,6 +1187,7 @@ Google検索結果のタイトル/サイト名/ディスクリプションがmet
   - `text-wrap: pretty` — Chrome 117+/Safari 17.4+/Firefox 121+ が末尾孤立文字を自動回避
   - `line-break: strict` — Japanese 伝統的禁則（句読点などの行頭禁止）
   - `word-break: auto-phrase` — Chrome 119+ のフレーズ認識改行（対応ブラウザのみ progressive enhancement）
+- `js/bm-kinsoku.js` の「」の改行禁止は、枠に収まるものだけにする（2026-11-29。40文字の引用がコラム一覧のカードから最大216pxはみ出していた。Web フォントの読み込み後と画面幅の変化で測り直す）
 
 ### 2026-04-20 コラム一覧ページ Hero テキストオーバーレイ化
 
@@ -1401,7 +1405,7 @@ python3 ~/.claude/skills/webapp-testing/scripts/with_server.py \
 ### 16.2 共通チェックと自動生成（2026-10-05）
 
 - `tools/check-site.py`: 全HTML/テンプレートのローカルJS・CSS参照、依存順、JSON-LD、Python/JavaScript構文を検証。
-- `tools/test_build.py`: 出力の巻き戻し、マーカー、slug、料金変換、サニタイズ、JSON/XML、LPの再生成、IndexNowのpush範囲を検証。Issue #86 分（`StaticBuildIssue86Tests`）: 「人間7割・AI3割」の正規化、旧料金「1ページ1万円台」の正規化（meta・OG・JSON-LD・一覧カード）、ページ数の gallery 実枚数優先（gallery 3枚・手入力10ページ）、LPコメントの「」の二重化防止、コラム更新日の記事ページ・sitemap・RSS での一致、build-columns.yml の RSS 生成とコミット対象、制作事例ヒーロー画像の縦横比、テンプレートの CSP・ヘッダー・ロゴ寸法・フッター社名がルートページと揃っていること。
+- `tools/test_build.py`: 出力の巻き戻し、マーカー、slug、料金変換、サニタイズ、JSON/XML、LPの再生成、IndexNowのpush範囲を検証。Issue #86 分（`StaticBuildIssue86Tests`）: 「人間7割・AI3割」の正規化、旧料金「1ページ1万円台」の正規化（meta・OG・JSON-LD・一覧カード）、ページ数の gallery 実枚数優先（gallery 3枚・手入力10ページ）、LPコメントの「」の二重化防止、コラム更新日の記事ページ・sitemap・RSS での一致、build-columns.yml の RSS 生成とコミット対象、制作事例ヒーロー画像の縦横比、テンプレートの CSP・ヘッダー・ロゴ寸法・フッター社名がルートページと揃っていること。2026-11-29 追加: ルートの全HTMLと `llms.txt` のサイト内リンク（`href="/…"`・`https://bizmanga.contentsx.jp/…`）の行き先のファイルがあること（消えたコラムへのリンクが4ページ・7本残っていた）、作品詳細の「この事例について」に「—」を入れないこと、専用OG画像（1200x630）が無い作品で `og:image:width/height` を出さないこと（漫画の1ページ目は縦長）、全生成ワークフローが `pages.yml` を起動すること、コラムの全ページ取得、WP API のキャッシュよけ、sitemap.xml の自動生成ブロック（BUILD:WORKS / WORKS_CATEGORIES / COLUMNS）が今ある位置で差し替わり、制作事例とコラムのビルドを交互に動かしてもバイト単位で変わらないこと（`bm_build.put_sitemap_block`。以前は末尾に付け直して順番だけが毎晩入れ替わり、中身の無いコミットが11月だけで54回あった）。
 - `tools/test-runtime.cjs`: Service Workerのキャッシュ所有範囲・更新完了、フォームの共通送信処理を検証。計測は既存の `tools/test-bm-tracking.cjs` を併用。
 - `tools/check-browser.py`: 外部通信をすべてモックし、お問い合わせ・資料DL・詳細ページ・8本のLPを検証。実際の送信は行わない。
 - 本文URLの回帰ケースは `tools/fixtures/rich-html-urls.json` をPython・ブラウザで共有する。`check-browser.py --browser webkit` でWebKitも検証できる（事前に `python -m playwright install webkit` を実行）。
@@ -1424,9 +1428,12 @@ WP APIの取得は、タイムアウト・接続失敗・429・5xxに限り間�
 
 料金ルールは `tools/bm_pricing_rules.py`、ブラウザ向けの生成テンプレートは
 `tools/templates/bm-pricing.js.tpl`。`js/bm-pricing.js` は生成物として扱う。
-自動生成3ワークフロー（columns / works / lp-cases）は共通のconcurrency groupと `queue: max` で待機ジョブを保持して直列化し、
-待機後のcheckoutでは `github.ref_name` を指定してブランチの最新状態から生成する。
-`tools/commit-generated.py` で指定された生成物だけをコミットする。push前にrebaseし、競合はジョブ失敗として残す。
+自動生成4ワークフロー（columns / works / lp-cases / artists）は共通のconcurrency groupと `queue: max` で待機ジョブを保持して直列化し、
+待機後のcheckoutでは `github.ref_name` を指定してブランチの最新状態から生成する。各ジョブは `timeout-minutes: 30`（WP が遅いときに共有の順番待ちを既定の6時間ふさがない）。
+`tools/commit-generated.py` で指定された生成物だけをコミットする。push前にrebaseし、競合はジョブ失敗として残す。push の失敗は10秒・30秒あけて計3回まで（2026-11-29。間を置かずに3回だと GitHub の数秒の一時エラーで全部失敗した）。
+WP API の取得（`bm_build.fetch_json`）は実行ごとに変わる `_cb` を付けて、サーバー側のキャッシュ（保存してもすぐには消えない。詳細は非公開のプラグインのリポジトリ）を通さない（2026-11-29。`bm_build.bypass_api_cache`）。
+コラムの一覧が2ページ以上あるときは、取り直して記事の並びが2回続けて同じになったものだけを使う（取得の途中で記事が公開・非公開になると、ページの境目で記事が二重に入ったり抜けたりするため。そろわなければビルドを失敗させ、古いページを消さない。2026-12-02。`bm_content.fetch_all_columns`）。
+`pages.yml` は全生成ワークフローの完了で起動する（`tools/test_build.py` の `test_every_generator_triggers_a_deploy` で検査）。`actions/deploy-pages` が成果物を見つけられず失敗したとき（GitHub 側の一時的なずれ）は30秒後に1回だけやり直す。
 GSC日次ランクトラッカー（`rank-tracker.yml` / `tools/rank-tracker.py`）は不可侵領域のため対象外で、従来どおり単独でコミットする（日付入りメッセージ）。
 IndexNowはpushのbefore〜after全体を対象とする。beforeが取得できない場合（強制push後など）は直前コミットとの差分で通知し、警告を出す。
 

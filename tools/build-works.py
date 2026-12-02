@@ -30,7 +30,7 @@ from datetime import date
 import sys
 from bm_build import API_BASE, SITE_URL
 from bm_build import (
-    bizmanga_works, fetch_json as _fetch_json, output_batch, remove_file, shows_on_bizmanga,
+    bizmanga_works, fetch_json as _fetch_json, output_batch, put_sitemap_block, remove_file, shows_on_bizmanga,
     render_template, replace_block, script_json, work_page_count, work_pages_label, write_text,
 )
 
@@ -268,21 +268,49 @@ def build_detail_page(w, template, all_works=()):
         og_image = f"{SITE}/material/images/og/works/{slug}.webp"
     else:
         og_image = thumb or f"{SITE}/material/images/og/og-index.webp"
+    # og:image:width/height は 1200x630 の専用OG画像・サイト共通OG画像のときだけ出す。漫画の1ページ目
+    # （縦長・例 3375x4219）に 1200x630 と申告すると SNS のカードが不自然に切り抜かれる（2026-11-29 時点で15作品）。
+    # 寸法を出さなければ、SNS 側が画像の実寸を読む
+    if og_image != thumb:
+        og_image_size = ('  <meta property="og:image:width" content="1200">\n'
+                         '  <meta property="og:image:height" content="630">\n')
+    else:
+        og_image_size = ""
 
     # === 「この事例について」セクション: クライアント・媒体・期間を文章化 ===
     media_list = w.get("media") or []
     media_phrase = "・".join(media_list[:5]) if media_list else "Web・印刷物"
-    pages_num = work_page_count(w) or "—"
+    pages_num = work_page_count(w)
+    # ページ数・制作期間が WP に無い作品は、その部分を文章に入れない
+    # （以前は「—」をそのまま入れて「約—の制作期間」「全—ページ構成」になっていた。2026-11-29 時点で12作品）
+    # WP に「-」や空白だけが入っている作品も未入力として扱う（コメント欄の判定と揃える）
+    has_period = period.strip() not in ("", "—", "-")
     if client:
+        if pages_num and has_period:
+            build_phrase = f"全{esc(pages_num)}ページ構成で、約{esc(period)}の制作期間を経て納品しました。"
+        elif pages_num:
+            build_phrase = f"全{esc(pages_num)}ページ構成で納品しました。"
+        elif has_period:
+            build_phrase = f"約{esc(period)}の制作期間を経て納品しました。"
+        else:
+            build_phrase = ""
         about_body = (
             f"本作品は{esc(client)}様向けに制作した{esc(category)}マンガです。"
-            f"全{esc(pages_num)}ページ構成で、約{esc(period)}の制作期間を経て納品しました。"
+            f"{build_phrase}"
             f"納品後は{esc(media_phrase)}など複数媒体で展開いただき、ターゲット読者への訴求力強化に貢献しています。"
         )
     else:
+        if pages_num and has_period:
+            build_phrase = f"全{esc(pages_num)}ページ構成・約{esc(period)}の制作期間で完成させ、"
+        elif pages_num:
+            build_phrase = f"全{esc(pages_num)}ページ構成で完成させ、"
+        elif has_period:
+            build_phrase = f"約{esc(period)}の制作期間で完成させ、"
+        else:
+            build_phrase = ""
         about_body = (
             f"本作品は{esc(category)}用途で制作したビジネスマンガ事例です。"
-            f"全{esc(pages_num)}ページ構成・約{esc(period)}の制作期間で完成させ、"
+            f"{build_phrase}"
             f"{esc(media_phrase)}など複数媒体での展開を想定した設計になっています。"
         )
     about_section = (
@@ -347,6 +375,7 @@ def build_detail_page(w, template, all_works=()):
         "{{thumbnail_width}}": str(hero_width),
         "{{thumbnail_height}}": str(hero_height),
         "{{og_image}}": esc(og_image),
+        "{{og_image_size}}": og_image_size,
         "{{category}}": esc(category),
         "{{pages_count}}": esc(pages_count),
         "{{period}}": esc(period),
@@ -764,19 +793,8 @@ def update_sitemap(works):
     p = ROOT / "sitemap.xml"
     s = p.read_text(encoding="utf-8")
 
-    # Remove existing BUILD:WORKS block(s). コメント内の「(auto-generated…)」等の
-    # 追加テキストや重複ブロックにも対応するため、開始タグは柔軟にマッチさせる。
-    pattern = re.compile(
-        r"\s*<!-- BUILD:WORKS[^>]*?-->[\s\S]*?<!-- /BUILD:WORKS -->\s*"
-    )
-    s = pattern.sub("\n\n", s)
-
-    # カテゴリページ用ブロックも同様に除去
-    cat_pattern = re.compile(
-        r"\s*<!-- BUILD:WORKS_CATEGORIES[^>]*?-->[\s\S]*?<!-- /BUILD:WORKS_CATEGORIES -->\s*"
-    )
-    s = cat_pattern.sub("\n\n", s)
-
+    # ブロック（BUILD:WORKS / BUILD:WORKS_CATEGORIES）は今ある位置で差し替える（bm_build.put_sitemap_block）。
+    # 以前は消して末尾に付け直していて、コラムのビルドと交互に動くたびに順番だけが入れ替わっていた
     entries = []
     for w in works:
         # lastmod はWP側の実更新日のみ使う。ビルド日を書くと「全記事毎日更新」という
@@ -821,8 +839,8 @@ def update_sitemap(works):
         + "\n  <!-- /BUILD:WORKS_CATEGORIES -->\n"
     ) if cat_entries else ""
 
-    inject = block + ("\n" + cat_block if cat_block else "") + "\n"
-    s = s.replace("</urlset>", inject + "</urlset>")
+    s = put_sitemap_block(s, "WORKS", block)
+    s = put_sitemap_block(s, "WORKS_CATEGORIES", cat_block)
     write_text(p, s)
     print(f"Updated {p}")
 

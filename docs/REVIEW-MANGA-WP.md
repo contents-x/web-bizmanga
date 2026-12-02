@@ -12,7 +12,7 @@
 | 領域 | ファイル | 壊れると何が起きるか |
 |---|---|---|
 | ビズ書庫ビューア | `biz-library.html` / `js/works.js` / `js/bm-view-type.js` / `css/works.css` | **QRコードで外部配布済み**の `/biz-library?manga=id` が開かない・ページ送りできない（BUGS #010/#012/#013） |
-| ホーム | `index.html` / `js/bm-hero.js` / `js/bm-home.js` / `js/bm-works.js`（6件カード） / `js/bm-viewer.js`（`#bmViewerOverlay`） / `js/bm-pre-production.js` | Hero マーキー・ギャラリー（横読み/縦読み）が空になる（#051/#052） |
+| ホーム | `index.html` / `js/bm-hero.js` / `js/bm-home.js` / `js/bm-pre-production.js`（旧 `js/bm-works.js` は描く先の DOM が無く何もせず、`js/bm-viewer.js` はその bm-works.js からしか呼ばれていなかったので 2026-11-29 に削除） | Hero マーキー・ギャラリー（横読み/縦読み）が空になる（#051/#052） |
 | 制作事例 | `works.html` / `js/bm-works-page.js` / `js/bm-wd-split.js`（事例モーダルのSP上下2ペイン） | 一覧・モーダルが出ない。**index と works は同じDOM（`#workDetailOverlay`）で別JS**（index=`bm-hero.js` / works=`bm-works-page.js`）なので両方見る |
 | 事例カテゴリページ | `works/category/*.html`（ビルド生成） / `js/bm-work-modal.js`（**このページだけが使う**） | カテゴリページのカードクリックでモーダルが開かない。スモークテストは開かないので**目視必須** |
 | 埋込・LP | `embed-viewer.html` / `js/bm-lp-library-embed.js`（用途別LP 8本の `data-bm-lp-library*`） | ホームの3D画面・用途別LPの書庫埋込が真っ黒 |
