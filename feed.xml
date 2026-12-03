@@ -6,13 +6,22 @@
     <description>ビジネス漫画制作のビズマンガが発信する、採用・営業・研修・BtoBマーケなどのマンガ活用ノウハウ・事例・業界動向。</description>
     <language>ja</language>
     <copyright>© Contents X 株式会社</copyright>
-    <lastBuildDate>Mon, 30 Nov 2026 09:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Wed, 02 Dec 2026 09:00:00 +0900</lastBuildDate>
     <atom:link href="https://bizmanga.contentsx.jp/feed.xml" rel="self" type="application/rss+xml" />
     <image>
       <url>https://contentsx.jp/material/images/logo/bizmanga-logo.webp</url>
       <title>ビズマンガ</title>
       <link>https://bizmanga.contentsx.jp/</link>
     </image>
+    <item>
+      <title>採用ピッチ資料の構成と見せ方｜15項目の判定表と漫画を入れる範囲</title>
+      <link>https://bizmanga.contentsx.jp/column/recruiting-pitch-deck-manga</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/recruiting-pitch-deck-manga</guid>
+      <pubDate>Wed, 28 Oct 2026 09:00:00 +0900</pubDate>
+      <category>SNS・採用</category>
+      <description>採用ピッチ資料の作り方を、5ブロック・15項目の構成と、項目ごとに文字・図表・写真・漫画のどれで見せるかを決める判定表で解説。投資家向け資料の流用範囲や、漫画を入れる場合の費用・期間もわかります。</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/10/採用ピッチ資料-1024x576.webp" type="image/webp" />
+    </item>
     <item>
       <title>品質教育資料の作り方｜改訂頻度で決める形式と漫画にする4場面</title>
       <link>https://bizmanga.contentsx.jp/column/quality-education-materials</link>
@@ -48,15 +57,6 @@
       <category>LP最適化</category>
       <description>漫画LPの事例を、漫画の量で全面漫画型・冒頭導入型・部分挿入型の3つに分けて解説します。公開事例の成果を測り方で読み直し、自社がどの型から始めるかを費用と期間の目安つきで判断できます。</description>
       <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/11/manga-lp-case-study-header-1024x576.webp" type="image/webp" />
-    </item>
-    <item>
-      <title>採用ピッチ資料の構成と見せ方｜15項目の判定表と漫画を入れる範囲</title>
-      <link>https://bizmanga.contentsx.jp/column/recruiting-pitch-deck-manga</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/recruiting-pitch-deck-manga</guid>
-      <pubDate>Wed, 28 Oct 2026 09:00:00 +0900</pubDate>
-      <category>SNS・採用</category>
-      <description>採用ピッチ資料の作り方を、5ブロック・15項目の構成と、項目ごとに文字・図表・写真・漫画のどれで見せるかを決める判定表で解説。投資家向け資料の流用範囲や、漫画を入れる場合の費用・期間もわかります。</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/10/採用ピッチ資料-1024x576.webp" type="image/webp" />
     </item>
     <item>
       <title>コミック作成ツールの限界は2本目に出る。ビジネス利用の判断軸</title>
