@@ -6,13 +6,22 @@
     <description>ビジネス漫画制作のビズマンガが発信する、採用・営業・研修・BtoBマーケなどのマンガ活用ノウハウ・事例・業界動向。</description>
     <language>ja</language>
     <copyright>© Contents X 株式会社</copyright>
-    <lastBuildDate>Wed, 02 Dec 2026 09:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Fri, 04 Dec 2026 09:00:00 +0900</lastBuildDate>
     <atom:link href="https://bizmanga.contentsx.jp/feed.xml" rel="self" type="application/rss+xml" />
     <image>
       <url>https://contentsx.jp/material/images/logo/bizmanga-logo.webp</url>
       <title>ビズマンガ</title>
       <link>https://bizmanga.contentsx.jp/</link>
     </image>
+    <item>
+      <title>5S教育資料の作り直し方｜定着しない原因3つと形式の判定表</title>
+      <link>https://bizmanga.contentsx.jp/column/5s-education-materials</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/5s-education-materials</guid>
+      <pubDate>Fri, 04 Dec 2026 09:00:00 +0900</pubDate>
+      <category>社内</category>
+      <description>5S教育資料を作り直すなら、5Sが定着しない原因を先に見分けます。現場の変化、基準のあいまいさ、守る理由の3つに分け、手順書・写真・動画・漫画のどれで直すかを判定表で示します。漫画にする範囲と費用の目安も解説します。</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/11/5s-education-materials-header-1024x576.webp" type="image/webp" />
+    </item>
     <item>
       <title>採用ピッチ資料の構成と見せ方｜15項目の判定表と漫画を入れる範囲</title>
       <link>https://bizmanga.contentsx.jp/column/recruiting-pitch-deck-manga</link>
@@ -273,15 +282,6 @@
       <category>BtoB戦略</category>
       <description>営業会議で「資料が読まれていないのではないか」という指摘が出たことはありませんか。営業資料の漫画化は有力な選択肢ですが、…</description>
       <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/営業資料ヘッダー-1024x576.webp" type="image/webp" />
-    </item>
-    <item>
-      <title>チラシ漫画で読まれない悩みを解決｜配布チャネル別の事例構造分解</title>
-      <link>https://bizmanga.contentsx.jp/column/manga-flyer</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/manga-flyer</guid>
-      <pubDate>Wed, 06 May 2026 09:00:00 +0900</pubDate>
-      <category>BtoB戦略</category>
-      <description>「チラシ 漫画」というキーワードで情報を集めている方は、おそらくこんな状況ではないでしょうか。展示会で配ったチラシが思う…</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/ヘッダー-1-1024x576.webp" type="image/webp" />
     </item>
   </channel>
 </rss>
