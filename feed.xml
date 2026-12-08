@@ -6,13 +6,22 @@
     <description>ビジネス漫画制作のビズマンガが発信する、採用・営業・研修・BtoBマーケなどのマンガ活用ノウハウ・事例・業界動向。</description>
     <language>ja</language>
     <copyright>© Contents X 株式会社</copyright>
-    <lastBuildDate>Fri, 04 Dec 2026 09:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Tue, 08 Dec 2026 09:00:00 +0900</lastBuildDate>
     <atom:link href="https://bizmanga.contentsx.jp/feed.xml" rel="self" type="application/rss+xml" />
     <image>
       <url>https://contentsx.jp/material/images/logo/bizmanga-logo.webp</url>
       <title>ビズマンガ</title>
       <link>https://bizmanga.contentsx.jp/</link>
     </image>
+    <item>
+      <title>取扱説明書の作り方｜6ステップと作り直す範囲を決める判定表</title>
+      <link>https://bizmanga.contentsx.jp/column/instruction-manual-creation</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/instruction-manual-creation</guid>
+      <pubDate>Tue, 08 Dec 2026 09:00:00 +0900</pubDate>
+      <category>プロット・制作</category>
+      <description>取扱説明書の作り方を6ステップで整理し、今ある取説のどこを残してどこを作り直すかを判定表で示します。開封直後に読む別紙1枚から始める方法、漫画に描く範囲、費用と期間の目安、改訂案の書き方までまとめました。</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/11/instruction-manual-creation-header-1024x576.webp" type="image/webp" />
+    </item>
     <item>
       <title>5S教育資料の作り直し方｜定着しない原因3つと形式の判定表</title>
       <link>https://bizmanga.contentsx.jp/column/5s-education-materials</link>
@@ -273,15 +282,6 @@
       <category>BtoB戦略</category>
       <description>研修教材を新しくしたいと感じても、製作の各工程で何を判断すれば「読まれて・覚えられて・行動に繋がる」教材になるのか、判断…</description>
       <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/ヘッダー-2-1024x576.webp" type="image/webp" />
-    </item>
-    <item>
-      <title>営業資料漫画制作で商談化率を動かす『要所4ページ』設計術</title>
-      <link>https://bizmanga.contentsx.jp/column/sales-material-manga</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/sales-material-manga</guid>
-      <pubDate>Mon, 11 May 2026 09:00:00 +0900</pubDate>
-      <category>BtoB戦略</category>
-      <description>営業会議で「資料が読まれていないのではないか」という指摘が出たことはありませんか。営業資料の漫画化は有力な選択肢ですが、…</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/営業資料ヘッダー-1024x576.webp" type="image/webp" />
     </item>
   </channel>
 </rss>
