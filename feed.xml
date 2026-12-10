@@ -6,13 +6,22 @@
     <description>ビジネス漫画制作のビズマンガが発信する、採用・営業・研修・BtoBマーケなどのマンガ活用ノウハウ・事例・業界動向。</description>
     <language>ja</language>
     <copyright>© Contents X 株式会社</copyright>
-    <lastBuildDate>Tue, 08 Dec 2026 09:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Thu, 10 Dec 2026 09:00:00 +0900</lastBuildDate>
     <atom:link href="https://bizmanga.contentsx.jp/feed.xml" rel="self" type="application/rss+xml" />
     <image>
       <url>https://contentsx.jp/material/images/logo/bizmanga-logo.webp</url>
       <title>ビズマンガ</title>
       <link>https://bizmanga.contentsx.jp/</link>
     </image>
+    <item>
+      <title>建設業の採用パンフレットの作り方｜高校生・先生・中途で変える中身</title>
+      <link>https://bizmanga.contentsx.jp/column/construction-recruit-pamphlet</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/construction-recruit-pamphlet</guid>
+      <pubDate>Thu, 10 Dec 2026 09:00:00 +0900</pubDate>
+      <category>SNS・採用</category>
+      <description>建設業の採用パンフレットを、高校生・先生や保護者・中途の経験者の3者に分けて作る方法を解説。載せる8項目の判定表、漫画にするページの選び方、費用と学校訪問から逆算した制作期間も整理しました。</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/11/construction-recruit-pamphlet-header-1024x576.webp" type="image/webp" />
+    </item>
     <item>
       <title>取扱説明書の作り方｜6ステップと作り直す範囲を決める判定表</title>
       <link>https://bizmanga.contentsx.jp/column/instruction-manual-creation</link>
@@ -273,15 +282,6 @@
       <category>BtoB戦略</category>
       <description>「オウンドメディアのPVは伸びたのに、そこからの問い合わせが商談につながらない」。そんな課題を感じているなら、SEO記事…</description>
       <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/SEO画像ヘッダー-1024x576.webp" type="image/webp" />
-    </item>
-    <item>
-      <title>研修漫画製作の進め方｜3KPIから逆算する品質チェックリスト</title>
-      <link>https://bizmanga.contentsx.jp/column/training-manga-production-checklist</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/training-manga-production-checklist</guid>
-      <pubDate>Thu, 14 May 2026 09:00:00 +0900</pubDate>
-      <category>BtoB戦略</category>
-      <description>研修教材を新しくしたいと感じても、製作の各工程で何を判断すれば「読まれて・覚えられて・行動に繋がる」教材になるのか、判断…</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/ヘッダー-2-1024x576.webp" type="image/webp" />
     </item>
   </channel>
 </rss>
