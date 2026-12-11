@@ -6,13 +6,22 @@
     <description>ビジネス漫画制作のビズマンガが発信する、採用・営業・研修・BtoBマーケなどのマンガ活用ノウハウ・事例・業界動向。</description>
     <language>ja</language>
     <copyright>© Contents X 株式会社</copyright>
-    <lastBuildDate>Thu, 10 Dec 2026 09:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Fri, 11 Dec 2026 09:00:00 +0900</lastBuildDate>
     <atom:link href="https://bizmanga.contentsx.jp/feed.xml" rel="self" type="application/rss+xml" />
     <image>
       <url>https://contentsx.jp/material/images/logo/bizmanga-logo.webp</url>
       <title>ビズマンガ</title>
       <link>https://bizmanga.contentsx.jp/</link>
     </image>
+    <item>
+      <title>「マンガでわかるビズフォーム」を公開しました</title>
+      <link>https://bizmanga.contentsx.jp/news-detail?id=1773</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/news-detail?id=1773</guid>
+      <pubDate>Fri, 11 Dec 2026 09:00:00 +0900</pubDate>
+      <category>コラム</category>
+      <description>ビジネス漫画制作の詳細記事はサイトでご覧ください。</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/12/bizform-manga-01-768x951.webp" type="image/webp" />
+    </item>
     <item>
       <title>建設業の採用パンフレットの作り方｜高校生・先生・中途で変える中身</title>
       <link>https://bizmanga.contentsx.jp/column/construction-recruit-pamphlet</link>
@@ -273,15 +282,6 @@
       <category>BtoB戦略</category>
       <description>リスティングとSNSのCPAが目標を超え、別の打ち手を求められている――そんな停滞状況で、漫画広告という選択肢に行き当た…</description>
       <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/ヘッダー-3-1024x572.webp" type="image/webp" />
-    </item>
-    <item>
-      <title>SEO×漫画で記憶定着14倍｜読了率を変える3つの認知科学データ</title>
-      <link>https://bizmanga.contentsx.jp/column/seo-manga-memory-retention</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/seo-manga-memory-retention</guid>
-      <pubDate>Mon, 18 May 2026 09:00:00 +0900</pubDate>
-      <category>BtoB戦略</category>
-      <description>「オウンドメディアのPVは伸びたのに、そこからの問い合わせが商談につながらない」。そんな課題を感じているなら、SEO記事…</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/SEO画像ヘッダー-1024x576.webp" type="image/webp" />
     </item>
   </channel>
 </rss>
