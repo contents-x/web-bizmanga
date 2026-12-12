@@ -6,13 +6,22 @@
     <description>ビジネス漫画制作のビズマンガが発信する、採用・営業・研修・BtoBマーケなどのマンガ活用ノウハウ・事例・業界動向。</description>
     <language>ja</language>
     <copyright>© Contents X 株式会社</copyright>
-    <lastBuildDate>Fri, 11 Dec 2026 09:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Sat, 12 Dec 2026 09:00:00 +0900</lastBuildDate>
     <atom:link href="https://bizmanga.contentsx.jp/feed.xml" rel="self" type="application/rss+xml" />
     <image>
       <url>https://contentsx.jp/material/images/logo/bizmanga-logo.webp</url>
       <title>ビズマンガ</title>
       <link>https://bizmanga.contentsx.jp/</link>
     </image>
+    <item>
+      <title>AI×漫画制作代行の選び方｜5工程で見るAIに任せてよい範囲</title>
+      <link>https://bizmanga.contentsx.jp/column/ai-manga-production-agency</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/ai-manga-production-agency</guid>
+      <pubDate>Sat, 12 Dec 2026 09:00:00 +0900</pubDate>
+      <category>プロット・制作</category>
+      <description>AIを使う漫画制作代行は、AIの有無より5つの工程のどこを人が見ているかで比べると差が分かります。公開料金の比較表、用途別の判定表、発注前に聞く6つの質問をまとめました。</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/11/ai-manga-production-agency-header-1024x576.webp" type="image/webp" />
+    </item>
     <item>
       <title>「マンガでわかるビズフォーム」を公開しました</title>
       <link>https://bizmanga.contentsx.jp/news-detail?id=1773</link>
@@ -273,15 +282,6 @@
       <category>LP最適化</category>
       <description>広告費は投じているのに、LP経由の問い合わせが思うように伸びない――。流入はあるのにコンバージョンに至らず、原因の特定に…</description>
       <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/03/LP-ヘッダー-1024x576.webp" type="image/webp" />
-    </item>
-    <item>
-      <title>漫画広告で実効CPAが下がらない真の原因と多段階再利用の設計法</title>
-      <link>https://bizmanga.contentsx.jp/column/manga-ad-roi</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/manga-ad-roi</guid>
-      <pubDate>Mon, 25 May 2026 09:00:00 +0900</pubDate>
-      <category>BtoB戦略</category>
-      <description>リスティングとSNSのCPAが目標を超え、別の打ち手を求められている――そんな停滞状況で、漫画広告という選択肢に行き当た…</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/ヘッダー-3-1024x572.webp" type="image/webp" />
     </item>
   </channel>
 </rss>
