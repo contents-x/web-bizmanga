@@ -958,6 +958,44 @@ class StaticBuildIssue86Tests(unittest.TestCase):
         self.assertIn('独自の制作メソッド', column)
         self.assertIn('<category>コラム</category>', column)
 
+    def test_feed_enclosure_type_comes_from_the_url_path(self):
+        # enclosure の type は URL のパス部分の拡張子から決める（クエリ・# の後ろ・大文字に惑わされない）。
+        # 以前は表に無い .avif・.svg や拡張子の無い URL も image/webp と申告していた。分からないときは enclosure を出さない
+        from xml.etree import ElementTree
+        feed = module('build-feed.py')
+        known = {
+            'https://example.test/a.avif': 'image/avif',
+            'https://example.test/a.svg': 'image/svg+xml',
+            'https://example.test/A.PNG': 'image/png',
+            'https://example.test/a.Avif?ver=1': 'image/avif',
+            'https://example.test/a.webp?ver=1.2': 'image/webp',
+            'https://example.test/a.png#top': 'image/png',
+            'https://example.test/a.gif?ver=1#top': 'image/gif',
+            'https://example.test/a.jpeg': 'image/jpeg',
+            'https://example.test/a-1024x576.jpg': 'image/jpeg',
+        }
+        unknown = ('https://example.test/image', 'https://example.test/image?format=webp',
+                   'https://example.test/get.php?file=a.webp', 'https://example.test/a.heic',
+                   'https://example.test', 'https://example.test/dir.v2/',
+                   'https://[broken/a.webp')  # 読めない URL でフィード全体を止めない
+        # length は取りに行かない（不明の 0）。WP が止まっていても、ネットにつながずに作れること
+        with patch('socket.socket.connect', side_effect=AssertionError('enclosure must not fetch the image')):
+            for url, kind in known.items():
+                with self.subTest(url=url):
+                    self.assertEqual(feed.enclosure(url), f'<enclosure url="{url}" length="0" type="{kind}" />')
+            for url in unknown:
+                with self.subTest(url=url):
+                    self.assertEqual(feed.enclosure(url), '')
+            # 種類の分からないサムネイルの記事も、enclosure が無いだけで XML として正しい
+            item = ElementTree.fromstring(feed.build_item(
+                {'id': 8, 'slug': 's', 'title_ja': 'T', 'thumbnail': 'https://example.test/image'}, 'column'))
+            self.assertIsNone(item.find('enclosure'))
+            # url の & と " はエスケープされ、読み戻すと元の URL
+            url = 'https://contentsx.jp/a.webp?x=1&y="2"'
+            item = ElementTree.fromstring(feed.build_item(
+                {'id': 9, 'slug': 's', 'title_ja': 'T', 'thumbnail': url}, 'column'))
+            self.assertEqual(item.find('enclosure').attrib, {'url': url, 'length': '0', 'type': 'image/webp'})
+
     def test_work_page_text_skips_missing_period_and_pages(self):
         # WP に納期・ページが無い作品で「約—の制作期間」「全—ページ構成」と出ていた（2026-11-29 時点で12作品）
         works = module('build-works.py')
