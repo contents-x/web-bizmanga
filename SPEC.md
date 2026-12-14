@@ -633,6 +633,7 @@ BizManga には**目的の異なる2種類の作品URL**が並列で存在する
 - `window.BM_WORKS_DATA` / `bm-data-ready` があればそれで上書き（API併用ページでも動く）
 - `.bm-works-card[data-work-id]` を自動 hydrate。カードは `<a href="/works/{id}">` のまま残し `preventDefault()` で抑止 → 内部リンクのクロール性・Cmd/Ctrl/中クリックの新規タブを維持
 - 縦読み/見開き判定は `window.bmViewType` に委譲（BUGS #012/#013 再発防止）
+- `view_type` が縦読みでない作品（`spread`・未設定）は横読みで開き、1枚目の画像で縦長かを確かめる（`probeVerticalByImage`）。結果が届いたときは、**同じ回のポップアップがまだ開いているときだけ**縦読みに切り替える（開くたびに番号を振る。トップの `bm-hero.js` と同じ形。2026-12-14 まで、縦長の作品を開いて判定が届く前に閉じ、横読みの作品を開くと、後から届いた判定でその作品が縦読みになり、ドットと矢印が消えていた）
 - 公開API: `window.bmWorkModal = { open, close, setWorks, hydrate }`
 - 読込順は `bm-view-type.js` → `bm-work-modal.js`
 
@@ -996,6 +997,7 @@ WordPress 側の保守などで止めたいときに、**`js/bm-wp-config.js` �
 - **ページング**: 20件/ページ
 - **モーダル操作**: クリック / スワイプ（スマホ）/ 矢印キー（PC）
 - **縦読み判定**: `window.bmViewType` に一本化（WPの `view_type` が `vertical`/`vertical_only`、または1ページ目が `height/width > 1.8`）。**各JSで自前判定しないこと**（[BUGS.md](../BUGS.md) #012 / #013）
+- **画像での判定が届いたとき**: 同じ回のポップアップがまだ開いているときだけ縦読みに切り替える（開くたびに番号を振って比べる。`bm-hero.js`・`bm-work-modal.js`。確かめないと、閉じて別の作品を開いた後に前の作品の判定が届き、その作品が縦読みに変わる）
 - **日本語固定表示**: モーダル内カテゴリ / メディア / UIテキストも日本語固定表示
 - **DOMは index.html と works.html に同一のものが2つ存在**する。動かすJSはページごとに別（index=[js/bm-hero.js](js/bm-hero.js) / works=[js/bm-works-page.js](js/bm-works-page.js)）。**モーダルの挙動を変えるときは必ず両方に反映する**
 
