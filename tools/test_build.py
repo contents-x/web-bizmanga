@@ -826,6 +826,48 @@ class StaticBuildIssue86Tests(unittest.TestCase):
         page = columns.build_detail_page(base, {'content': '<h2>出典付きで示す3つの根拠</h2><p>Body</p>'}, template)
         self.assertEqual(page.count(common), 1)
 
+    def test_own_references_are_judged_by_the_whole_heading(self):
+        # PR #132 の見直し: 見出しの一部に「参考資料」があるだけで共通の参考文献を外し（「営業の参考資料の作り方」）、
+        # 見出しの中にタグがあると当たらず本文の節と2つ並んでいた（<h2><strong>参考文献</strong></h2>）。
+        # 見出しの文字（タグを外し、文字参照を戻し、空白をまとめたもの）の全体で判定する
+        columns = module('build-columns.py')
+        own = (
+            # 今まで当たっていた形
+            '<h2 class="wp-block-heading">本記事の参考文献・出典</h2>', '<h3>参考資料</h3>', '<h4>参考文献</h4>',
+            '<p>参考資料</p>', '<p class="wp-block-paragraph">参考文献・出典</p>',
+            # 見出しの中のタグ・文字参照・空白
+            '<h2><strong>参考文献</strong></h2>', '<h2 class="wp-block-heading"><span>参考</span><b>資料</b></h2>',
+            '<h3>参考文献&nbsp;・ 出典</h3>', '<h3>\n  参考資料\n</h3>', '<p><strong>参考資料</strong></p>',
+            # 前後の記号・番号・組み合わせ
+            '<h2>【参考文献】</h2>', '<h2>■ 出典</h2>', '<h2>1. 参考文献</h2>', '<h3>（3）出典・参考資料</h3>',
+            '<h2>参考文献と出典</h2>', '<h2>参考文献一覧</h2>', '<h2>参考資料：</h2>',
+        )
+        not_own = (
+            '<h2>営業の参考資料の作り方</h2>', '<h2><strong>営業の参考資料</strong>の作り方</h2>',
+            '<h3>参考資料ダウンロード</h3>', '<h2>参考文献の書き方</h2>', '<h2>出典付きで示す3つの根拠</h2>',
+            '<h5>参考文献</h5>',  # 見る見出しの階層（h2〜h4）は変えない
+            '<p>参考資料は<a href="/download">こちら</a></p>', '<p>出典：総務省「通信利用動向調査」</p>',
+            '<p>出典</p>',  # 段落は「参考文献」「参考資料」を含むものだけ（図や表の出典の書き出しのこともある）
+            '<pre>参考資料</pre>', '',
+        )
+        for body in own:
+            with self.subTest(own=body):
+                self.assertTrue(columns.has_own_references('<p>Body</p>' + body + '<ul><li>A</li></ul>'))
+        for body in not_own:
+            with self.subTest(not_own=body):
+                self.assertFalse(columns.has_own_references('<p>Body</p>' + body + '<ul><li>A</li></ul>'))
+
+        # ページでも: 太字入りの見出しの記事では共通の節を外し、「営業の参考資料の作り方」の記事では残す
+        template = columns.TEMPLATE_PATH.read_text(encoding='utf-8')
+        base = {'id': 7, 'slug': 'refs', 'title_ja': 'T'}
+        common = 'class="bm-col-static-refs"'
+        bold = columns.build_detail_page(
+            base, {'content': '<p>Body</p><h2 class="wp-block-heading"><strong>参考文献</strong></h2><ul><li>A</li></ul>'},
+            template)
+        self.assertEqual(bold.count(common), 0)
+        sales = columns.build_detail_page(base, {'content': '<h2>営業の参考資料の作り方</h2><p>Body</p>'}, template)
+        self.assertEqual(sales.count(common), 1)
+
     def test_feed_items_are_complete_and_labelled(self):
         # RSS 2.0 の enclosure は url・length・type が必須。ニュースは「コラム」と分類しない。抜粋は比率の表現も言い換える
         feed = module('build-feed.py')
