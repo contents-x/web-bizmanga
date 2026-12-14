@@ -94,7 +94,8 @@ def estimate_readtime(text):
 H2_PATTERN = re.compile(r"<h2(\s[^>]*)?>(.*?)</h2>", re.DOTALL | re.IGNORECASE)
 
 # テンプレートの共通の「本記事の参考文献・出典」（<aside class="bm-col-static-refs">）と、本文がすでに持つ参考文献の節。
-# 本文に参考文献の見出し（h2〜h4。または「参考文献」「参考資料」だけの段落）がある記事では共通の節を外す
+# 本文に参考文献の見出し（h2〜h4。または「参考文献」「参考資料」だけの段落）がある記事では共通の節の見出しと文献リストを外す
+# （数値の但し書きは残す。keep_only_refs_note）
 # （以前は全記事に付け、本文の節と2つ並んでいた。2026-11-30 時点で real-estate-manga-ad・manga-production-cost）。
 # 見出しは文字の全体で見る（下の OWN_REFS_*）
 REFS_ASIDE = re.compile(r'[ \t]*<aside class="bm-col-static-refs"[^>]*>.*?</aside>[ \t]*\n?', re.DOTALL)

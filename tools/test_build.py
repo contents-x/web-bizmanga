@@ -931,16 +931,21 @@ class StaticBuildIssue86Tests(unittest.TestCase):
             with self.subTest(not_own=body):
                 self.assertFalse(columns.has_own_references('<p>Body</p>' + body + '<ul><li>A</li></ul>'))
 
-        # ページでも: 太字入りの見出しの記事では共通の節を外し、「営業の参考資料の作り方」の記事では残す
+        # ページでも: 太字入りの見出しの記事では共通の節（見出しと文献リスト）を外し、「営業の参考資料の作り方」の記事では残す。
+        # 外すときも数値の但し書きは残すので、枠（bm-col-static-refs）ではなく見出しと文献の項目で見る
+        # （test_common_references_are_not_added_twice・test_numbers_note_stays_when_common_references_are_dropped と同じ目印）
         template = columns.TEMPLATE_PATH.read_text(encoding='utf-8')
         base = {'id': 7, 'slug': 'refs', 'title_ja': 'T'}
-        common = 'class="bm-col-static-refs"'
+        common = 'class="bm-col-static-refs-title"'
         bold = columns.build_detail_page(
             base, {'content': '<p>Body</p><h2 class="wp-block-heading"><strong>参考文献</strong></h2><ul><li>A</li></ul>'},
             template)
         self.assertEqual(bold.count(common), 0)
+        self.assertNotIn('Paivio', bold)
+        self.assertIn('自社実績調査', bold)
         sales = columns.build_detail_page(base, {'content': '<h2>営業の参考資料の作り方</h2><p>Body</p>'}, template)
         self.assertEqual(sales.count(common), 1)
+        self.assertIn('Paivio', sales)
 
     def test_feed_items_are_complete_and_labelled(self):
         # RSS 2.0 の enclosure は url・length・type が必須。ニュースは「コラム」と分類しない。抜粋は比率の表現も言い換える
