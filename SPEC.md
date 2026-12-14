@@ -1302,7 +1302,7 @@ ui-ux-pro-max の「Swiss Modernism 2.0」+「Newsletter/Content First」パタ�
 - トップ・FAQ の Organization の `logo` の寸法を実寸（1316x370。以前は 512x512）に
 - トップの WebSite の `potentialAction`（SearchAction `/column?q=`）を削除（サイト内検索は無い）
 - 比較ページ・コラムのテンプレートの Person の `image`（`contentsx.jp/material/images/leadership/*.webp`）を削除（404）
-- `manifest.json` のアイコンを実寸の1件（`36x36`。以前は同じ画像を 192x192・512x512 と申告）に
+- `manifest.json` のアイコンを実寸の1件（`36x36`。以前は同じ画像を 192x192・512x512 と申告）に。`purpose` は `any`（`maskable` は四隅を切って縮めるので 36px では見えなくなる）。192px・512px のアイコンが無いので、スマホの「アプリとしてインストール」の条件は満たさない（2026-12-14 にインストールは不要と決めた。検索結果のアイコンは各ページの `<link rel="icon">` を使い、manifest とは別。検索順位への影響は無い）
 - product-manga.html の画像11枚の `width`/`height` を実際の画像の寸法に（他ページから写した値のままで、読み込み中に画面がずれていた。表示の大きさは変わらない）
 
 ### 2026-04-20 SEO採点反映改善 第2弾（86→92→95+目標）
