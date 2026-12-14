@@ -46,6 +46,9 @@
 
 ### 0.5b `100dvh` は `100vh` の行と2行で1組（2026-11-30）
 - `height: 100vh; height: 100dvh;` のように、**先に `vh`・後に `dvh`** を書く（dvh に対応したブラウザでは後の行が勝ち、未対応のブラウザには vh が残る）。以前の 100vh→100dvh の一括置換で予備の行まで dvh になり、`.bm-hero` と `.work-detail-content` は未対応のブラウザで高さが無かった
+- `svh`・`lvh` も同じ。`calc()`・`min()`・`clamp()` の中にあるときは、宣言ごと vh 版を前に置く（例: `max-height: min(80vh, calc(100vh - 88px));` の次の行に dvh 版）。未対応のブラウザは dvh を含む宣言を丸ごと捨てるので、予備が無いと高さが auto・`max-height` が none（閉じた状態の `0` のままならメニューが開かない）になる
+- ⚠️ **`var()` を含む宣言は2行の組では予備にならない**。未対応のブラウザでも読み込み時は有効として扱われて後の行が勝ち、値を計算する時点で無効になり、初期値（高さなら auto）に落ちる。vh 版を普通に書き、dvh 版は `@supports (height: 100dvh) { … }` の中に置く（例: §8.1 の上ペイン `calc(100dvh * var(--wd-split, 0.75))`）
+- 2026-12-14（PR #132 の追補）に css/ の残りの漏れにも予備の行を足した: 制作事例の縦読み2ペイン（§8.1）、ナビのドロップダウン・メガメニュー、`.bm-hero` の max-height、作家モーダル（artists.css）、トップの 3D スマホ（bm-s3d-screens.css）、制作事例のカテゴリページ（bm-works-category.css）、ビズ書庫のビューア（works.css 3か所）、マンガの種類の Hero（manga-types.css、svh 2か所）。dvh に対応したブラウザでは値も画面も変わらないことを実測した
 
 ### 0.6 横溢れ防止は `clip`。sticky を殺さない（2026-10-14 / Issue #73・PR #78）
 - `html` と `body` の横溢れ防止は **`overflow-x: hidden; overflow-x: clip;` の2行**。clip に対応したブラウザでは後の clip が勝ち、未対応の古いブラウザ（Safari 15 以前など）は hidden が残る（横スクロールは止まり、sticky だけ効かない＝修正前と同じ）。
@@ -1014,6 +1017,7 @@ WordPress 側の保守などで止めたいときに、**`js/bm-wp-config.js` �
   | 詳細に触れた | 0.5 | 1:1 |
   | 詳細を読み進めた | 0.25 | 1:3 |
 - **手動リサイズ**: ペイン境界の `.wd-split-handle` をドラッグ。上下とも最低1/4は残す
+- **高さ**: 2ペイン全体は画面の高さ（`100dvh`、dvh 未対応のブラウザは `100vh`）、上ペインは「画面の高さ × `--wd-split`」、下ペインは残り。上ペインの式は `var()` を含むので、vh 版を普通に書き、dvh 版は `@supports (height: 100dvh)` の中に置く（2行の組では予備にならない。§0.5b）。予備が無いと未対応のブラウザ（iOS Safari 15.3 以前など）で上ペインが漫画の全長まで伸び、詳細が出ず、どちらもスクロールできなかった（2026-12-14 まで）
 - **実装**: [js/bm-wd-split.js](js/bm-wd-split.js)（`window.bmWdSplit.apply()` / `.reset()`）。**縦読み判定の直後に `apply()`、モーダルを閉じる時とカルーセルモード時に `reset()`** を呼ぶ。CSSは [css/bizmanga.css](css/bizmanga.css) の `@media (max-width: 768px)` 内 `.wd-split` 配下
 - **読込順（必須）**: `bm-view-type.js` → `bm-wd-split.js` → 各ページJS（`bm-hero.js` / `bm-works-page.js`）
 - ⚠️ **比率変更はペイン高さを変え、それが `scrollTop` を押し戻して `scroll` イベントを再発火させる**。これを「ユーザーが読んでいる」と誤認すると比率が固まるフィードバックループになるため、変更後 420ms は `scroll` を意図とみなさない（`SETTLE_MS`）。`pointerdown`/`touchstart` は明示操作なのでガードしない
