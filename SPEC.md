@@ -506,7 +506,7 @@ Hero の 57〜64%（幅390〜860px）に来るので、66%までは `.86` 以上
   - 枠の住所が無い（404）ときは「空」として扱う。それ以外の失敗ではビルドを止め、LP を書き換えない（たまたま読めなかった日に事例が入れ替わらないように）。
   - 毎日 03:15 JST に自動で実行する（2026-11-07 に週1から変更）。中身が変わらない日はコミットしない。
   - 経緯: 共通の並び（ギャラリー等の `cx_sort_order`）に揃える案は、本番で8本中6本の事例が入れ替わるため採らず、平澤さんの判断で LP ごとの枠にした
-- **2026-05-19 追記**: `tools/build-lp-cases.py` は実装上まだ `pm-cases-grid` / `pm-case-card` を出力するため、recruit-manga.html では `pm-case-*` が未スタイル状態になっていた。`bm-lp-v2.css` 末尾（セクション19）に `pm-case-*` を v2 トークン整合で再定義し、**CASE STUDYカードを横並び**（`grid-template-columns: repeat(auto-fit, minmax(280px, 1fr))`、SPは160px）に修正。`bm-lp-v2.css` は recruit-manga.html のみが読込むため他7LPには影響しない（**2026-11-30 注**: 今の build-lp-cases.py は `.lpv2-case*` を出すので、このセクション19の `pm-case-*` はどこにも当たらない。bm-lp-v2.css は今は14ページが読む）
+- **2026-05-19 追記**: `tools/build-lp-cases.py` は実装上まだ `pm-cases-grid` / `pm-case-card` を出力するため、recruit-manga.html では `pm-case-*` が未スタイル状態になっていた。`bm-lp-v2.css` 末尾（セクション19）に `pm-case-*` を v2 トークン整合で再定義し、**CASE STUDYカードを横並び**（`grid-template-columns: repeat(auto-fit, minmax(280px, 1fr))`、SPは160px）に修正。`bm-lp-v2.css` は recruit-manga.html のみが読込むため他7LPには影響しない（**2026-11-30 注**: 今の build-lp-cases.py は `.lpv2-case*` を出すので、このセクション19の `pm-case-*` はどこにも当たらない。bm-lp-v2.css は今は14ページが読む。**2026-12-14**: どの HTML・JS・テンプレート・ビルドの出力にも当たらないことを確かめ、セクション19は削除した（#133）。bm-lp-v2.css の最後の節は「18. Misc utility / animations」）
 - **2026-05-24 追記（PRODUCTION FLOW フリップカード化）**: 制作フロー8パネル(`.lpv2-flow-step`)を以下のインタラクションに刷新。
   - **連結グリッド**: `.lpv2-flow-grid` を `gap: 3px` + `background: ink` にし、隙間に黒を覗かせて全カードがくっついた「罫線共有」表現（二重線にならない）。通常時は影なしフラット
   - **ホバー時のみ立体**: `.lpv2-flow-step__inner` を `translate(-4px,-4px)` + `box-shadow: 9px 9px 0 ink` で浮かせる（従来の常時影を廃止し、立体感はホバー時だけ）
