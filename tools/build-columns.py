@@ -276,6 +276,29 @@ def update_column_html(columns):
     print(f"Updated {p}")
 
 
+# 共通の参考文献の見出しと文献の項目（テンプレートでは1行に1つ）。数値の但し書き（REFS_NOTE_MARK を含む最後の項目）は含めない
+REFS_NOTE_MARK = "自社実績調査"
+REFS_COMMON_LINES = re.compile(
+    r'^[ \t]*(?:<h2 class="bm-col-static-refs-title">.*</h2>|<li>(?:(?!' + REFS_NOTE_MARK + r').)*</li>)[ \t]*\n',
+    re.MULTILINE)
+
+
+def keep_only_refs_note(page):
+    """本文に参考文献の節がある記事: 共通の参考文献の見出しと文献は外し、数値の但し書きだけを同じ枠に残す。
+
+    但し書き（記事中の数値は自社実績調査に基づく）は本文の参考文献に無い内容なので消さない。
+    class はテンプレートのまま使う（CSS は変えない）。但し書きだけを残せない形のときは、黙って消さずに止める。
+    """
+    found = REFS_ASIDE.search(page)
+    if not found:
+        raise ValueError("column-detail.html.tpl: the common references <aside> was not found")
+    aside = REFS_COMMON_LINES.sub("", found[0])
+    if len(re.findall(r"<li\b", aside)) != 1 or REFS_NOTE_MARK not in aside or "<h2" in aside:
+        raise ValueError("column-detail.html.tpl: could not keep only the numbers note in the common references <aside>")
+    aside = aside.replace('aria-label="参考文献"', 'aria-label="本記事の数値について"', 1)
+    return page[:found.start()] + aside + page[found.end():]
+
+
 def build_detail_page(col, detail_data, template):
     slug = make_slug(col)
     title_ja = normalize_price_text(col.get("title_ja") or slug)
@@ -341,9 +364,7 @@ def build_detail_page(col, detail_data, template):
 
     page = render_template(template, replacements)
     if has_own_references(content):
-        page, removed = REFS_ASIDE.subn("", page, count=1)
-        if not removed:
-            raise ValueError("column-detail.html.tpl: the common references <aside> was not found")
+        page = keep_only_refs_note(page)
     return page
 
 

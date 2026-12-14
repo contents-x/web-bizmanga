@@ -778,12 +778,42 @@ class StaticBuildIssue86Tests(unittest.TestCase):
             for image in image_objects(page_html):
                 self.assertNotIn('width', image)
 
+    def test_numbers_note_stays_when_common_references_are_dropped(self):
+        # 本文に参考文献がある記事で共通の参考文献の枠ごと外し、最後の項目の数値の但し書きまで消えていた
+        columns = module('build-columns.py')
+        template = columns.TEMPLATE_PATH.read_text(encoding='utf-8')
+        base = {'id': 7, 'slug': 'refs', 'title_ja': 'T'}
+        aside = columns.REFS_ASIDE.search(template)[0]
+        items = re.findall(r'<li>.*?</li>', aside, re.S)
+        note = next(item for item in items if '自社実績調査' in item)
+        references = [item for item in items if item != note]
+        self.assertTrue(references)
+        # 本文に参考文献が無い記事: 共通の枠をテンプレートのまま（見出し・文献・但し書き）出す
+        plain = columns.build_detail_page(base, {'content': '<p>Body</p>'}, template)
+        self.assertEqual(plain.count(aside), 1)
+        # 本文に参考文献がある記事: 見出しと文献は出さず、但し書きだけを同じ枠（既存の class）で本文の後に出す
+        for own in ('<h2>本記事の参考文献・出典</h2><ul><li>A</li></ul>', '<p>参考資料</p><ul><li>A</li></ul>'):
+            with self.subTest(own=own):
+                page = columns.build_detail_page(base, {'content': '<p>Body</p>' + own}, template)
+                self.assertEqual(page.count(note), 1)
+                self.assertNotIn('bm-col-static-refs-title', page)
+                for item in references:
+                    self.assertNotIn(item, page)
+                kept = re.search(r'<aside class="bm-col-static-refs"[^>]*>(.*?)</aside>', page, re.S)
+                self.assertIsNotNone(kept)
+                self.assertIn('<ul class="bm-col-static-refs-list">', kept[1])
+                self.assertIn(note, kept[1])
+                self.assertNotIn('aria-label="参考文献"', kept[0])
+                self.assertLess(page.index('<div class="bm-col-static-content">'), kept.start())
+                self.assertLess(kept.end(), page.index('</article>'))
+
     def test_common_references_are_not_added_twice(self):
         # 本文に参考文献・参考資料の節がある記事に、テンプレートの共通の参考文献を重ねて付けていた
         columns = module('build-columns.py')
         template = columns.TEMPLATE_PATH.read_text(encoding='utf-8')
         base = {'id': 7, 'slug': 'refs', 'title_ja': 'T'}
-        common = 'class="bm-col-static-refs"'
+        # 共通の参考文献の見出し（本文に参考文献がある記事では、枠には数値の但し書きだけが残る）
+        common = 'class="bm-col-static-refs-title"'
         plain = columns.build_detail_page(base, {'content': '<p>Body</p>'}, template)
         self.assertEqual(plain.count(common), 1)
         for own in ('<h2>本記事の参考文献・出典</h2><ul><li>A</li></ul>', '<h3>参考資料</h3>',
