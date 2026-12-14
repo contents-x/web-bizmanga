@@ -1,5 +1,5 @@
 """Offline regression tests for builder boundaries and existing output contracts."""
-from contextlib import redirect_stdout
+from contextlib import nullcontext, redirect_stdout
 from html.parser import HTMLParser
 import importlib.util
 import io
@@ -484,6 +484,80 @@ class BuildTests(unittest.TestCase):
                 patch.object(indexnow.subprocess, 'check_output', return_value=changed):
             self.assertEqual(indexnow.get_changed_urls(), [
                 'https://bizmanga.contentsx.jp/pricing', 'https://bizmanga.contentsx.jp/column/gone-article'])
+
+    def make_indexnow_repo(self, directory):
+        """前の版（v1）と今の版（v2）を持つ一時 git リポジトリ。v2 で about を noindex にし、column-detail は前から noindex、
+        draft は noindex で新しく足し、old-page は new-page に名前を変える（古い URL は 404 になる）"""
+        root = Path(directory).resolve()
+        env = git_test_env()
+
+        def git(*args):
+            return subprocess.check_output(['git', *args], cwd=root, env=env, stderr=subprocess.STDOUT, text=True).strip()
+
+        def page(name, robots=None, extra=''):
+            meta = f'<meta name="robots" content="{robots}">' if robots else ''
+            return (f'<!DOCTYPE html><html><head><meta charset="utf-8">{meta}<title>{name}</title></head><body>'
+                    + '<p>shared template line</p>\n' * 30 + extra + '</body></html>\n')
+
+        def write(pages):
+            for name, text in pages.items():
+                (root / name).write_text(text, encoding='utf-8')
+
+        git('init', '-q', '--initial-branch=main')
+        write({'404.html': page('404'), 'pricing.html': page('pricing'), 'about.html': page('about'),
+               'column-detail.html': page('column-detail', 'noindex, follow'), 'old-page.html': page('old-page')})
+        git('add', '-A')
+        git('commit', '-q', '-m', 'v1')
+        git('mv', 'old-page.html', 'new-page.html')
+        write({'404.html': page('404', extra='<p>edit</p>'), 'about.html': page('about', 'noindex'),
+               'column-detail.html': page('column-detail', 'noindex, follow', '<p>edit</p>'),
+               'draft.html': page('draft', 'noindex'), 'new-page.html': page('old-page', extra='<p>edit</p>')})
+        git('add', '-A')
+        git('commit', '-q', '-m', 'v2')
+        return root, git('rev-parse', 'HEAD~1'), git('rev-parse', 'HEAD')
+
+    def indexnow_urls(self, root, before, after, diff=None):
+        """一時リポジトリの中で get_changed_urls を動かす（IndexNow へは送らない）。diff を渡すと差分の一覧だけ差し替える"""
+        indexnow = module('indexnow-ping.py')
+        cwd = os.getcwd()
+        os.chdir(root)
+        try:
+            with patch.object(indexnow, 'ROOT', root), \
+                    patch.dict('os.environ', {'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
+                                              'INDEXNOW_BEFORE': before, 'INDEXNOW_AFTER': after}), \
+                    patch('sys.stderr', io.StringIO()), \
+                    (patch.object(indexnow.subprocess, 'check_output', return_value=diff) if diff else nullcontext()):
+                return [url.removeprefix('https://bizmanga.contentsx.jp') for url in indexnow.get_changed_urls()]
+        finally:
+            os.chdir(cwd)
+
+    def test_indexnow_notifies_page_turned_noindex_in_this_push(self):
+        # この push で noindex にしたページは、検索結果から早く外してもらうため通知する。
+        # 前の版から noindex（column-detail）・noindex で新しく足したページ（draft）・404.html は通知しない
+        with tempfile.TemporaryDirectory(prefix='bm-indexnow-test-') as directory:
+            root, v1, v2 = self.make_indexnow_repo(directory)
+            urls = self.indexnow_urls(root, v1, v2)
+            self.assertIn('/about', urls)
+            for skipped in ('/column-detail', '/draft', '/404'):
+                self.assertNotIn(skipped, urls)
+
+    def test_indexnow_notifies_old_url_of_renamed_page(self):
+        # 名前を変えたページの古い URL は 404 になる。消えたページと同じく、検索結果から外してもらうため通知する
+        # （git の名前変更の検出に任せると、古い方のパスが差分の一覧に出ない）
+        with tempfile.TemporaryDirectory(prefix='bm-indexnow-test-') as directory:
+            root, v1, v2 = self.make_indexnow_repo(directory)
+            self.assertEqual(self.indexnow_urls(root, v1, v2), ['/about', '/new-page', '/old-page'])
+
+    def test_indexnow_without_previous_version_skips_noindex_pages(self):
+        # 前の版が無い・読めないときは、今 noindex のページを通知しない（余計に通知しない）。落ちずに続ける
+        with tempfile.TemporaryDirectory(prefix='bm-indexnow-test-') as directory:
+            root, v1, v2 = self.make_indexnow_repo(directory)
+            # 最初の push（before が 0 だけ）: 全ファイルが対象。今 noindex のページは前の版が無いので通知しない
+            self.assertEqual(self.indexnow_urls(root, '0' * 40, v2), ['/new-page', '/pricing'])
+            # before が手元に無い（強制 push・浅い clone）: 直前コミットとの差分に切り替え、前の版も直前コミットで見る
+            self.assertEqual(self.indexnow_urls(root, 'f' * 40, v2), ['/about', '/new-page', '/old-page'])
+            # 差分は取れたが前の版のファイルを読めない: 通知しない
+            self.assertEqual(self.indexnow_urls(root, 'c' * 40, v2, diff='about.html\n'), [])
 
     def test_missing_artists_page_does_not_publish_data(self):
         artists = module('build-artists.py')
