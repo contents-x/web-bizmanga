@@ -781,12 +781,20 @@ function failOpen(err) {
 // --- Open manga (dispatch to correct viewer) ---
 // ページ数はギャラリー枚数に合わせて登録済み（WP のデータは toMangaEntry、制作過程も同じ）なので、ここでは直さない。
 // 1ページ目の画像を待ってから開くので、待っている間に別の作品（または同じ作品）を押されると、後から届いた古い呼び出しが
-// 新しい作品の表示を上書きしていた（2026-11-30）。最後に押した呼び出しだけが開く（openMangaSeq）。履歴も開いたときに1回だけ積む
+// 新しい作品の表示を上書きしていた（2026-11-30）。最後に押した呼び出しだけが開く（openMangaSeq）。
+// 一覧の履歴（「戻る」で閉じる）は押した時点で1回だけ積む。待っている間の「戻る」は開くのを取り消す（下の popstate）
 let openMangaSeq = 0;
 function openManga(key) {
   const data = mangaData[key];
   if (!data) return;
   const seq = ++openMangaSeq;
+
+  // Library mode: push history so browser back closes manga。押した時点で積む（開いてから積むと、表紙の読み込み中に
+  // 「戻る」を押したときにビズ書庫のページごと離れていた）。開いているとき・待っている間に押し直したとき（積んだ履歴が
+  // まだ一番上＝history.state.manga）は積まない（二度押しで履歴を2つにしない）。直リンクでは積まない（SPEC §2.1）
+  if (!isDirectMode && !mangaModal.classList.contains('open') && !(history.state && history.state.manga)) {
+    history.pushState({ manga: true }, '');
+  }
 
   // 1枚目の画像をプローブして縦長判定 → 自動でverticalに切り替え
   const firstSrc = getImageSrc(data, 0);
@@ -794,11 +802,7 @@ function openManga(key) {
   probe.src = firstSrc;
 
   function proceedOpen() {
-    if (seq !== openMangaSeq) return;  // この後に別の作品が押された
-    // Library mode: push history so browser back closes manga（開いていないときだけ。開いたまま開き直しても履歴を増やさない）
-    if (!isDirectMode && !mangaModal.classList.contains('open')) {
-      history.pushState({ manga: true }, '');
-    }
+    if (seq !== openMangaSeq) return;  // この後に別の作品が押された・「戻る」で取り消された
     // 1ページ目の実寸を覚えておく（縦読みで、読み込む前のページの高さを確保するのに使う。openVerticalViewer）
     if (probe.naturalWidth > 0 && probe.naturalHeight > 0) {
       data.pageWidth = probe.naturalWidth;
@@ -1639,10 +1643,14 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Browser back closes manga (library mode)
+// Browser back closes manga (library mode)。まだ開いていない（1ページ目の読み込みを待っている）ときの「戻る」は、
+// 待っている開く操作を取り消す（openMangaSeq を進める。ビズ書庫に留まり、後から漫画が開かない）。直リンクでは何もしない
 window.addEventListener('popstate', () => {
-  if (mangaModal.classList.contains('open') && !isDirectMode) {
+  if (isDirectMode) return;
+  if (mangaModal.classList.contains('open')) {
     closeManga();
+  } else {
+    openMangaSeq++;
   }
 });
 

@@ -156,6 +156,7 @@
   max-width: 1720px; margin-inline: auto;
   /* desktop: ヘッダー(72px)を除いた画面高。最低700px / 最高950px。
      min-height なので中身が増えても切れずに伸びる。 */
+  min-height: clamp(700px, calc(100vh - 72px), 950px); /* svh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
   min-height: clamp(700px, calc(100svh - 72px), 950px);
   padding: var(--mt-hero-pt) var(--mt-hero-nav) var(--mt-hero-pb) var(--mt-hero-pl);
   display: grid;
@@ -608,6 +609,7 @@
   .mt-v2 .mt-hero-panel--3 .mt-hero-panel__cap { left: -14px; }
   .mt-v2 .mt-hero-stage {
     grid-template-columns: minmax(0, 46fr) minmax(0, 24fr) minmax(0, 24fr);
+    min-height: clamp(660px, calc(100vh - 72px), 900px); /* svh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
     min-height: clamp(660px, calc(100svh - 72px), 900px);
   }
   /* 5.7vw: 1024pxで約58px。「こんなに強い。」7文字(約6.72em)がコピー列

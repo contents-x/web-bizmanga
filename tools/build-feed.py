@@ -20,6 +20,7 @@ from email.utils import format_datetime
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 from xml.sax.saxutils import escape as xml_escape, quoteattr
 from bm_content import column_modified_ymd, fetch_all_columns, make_slug, normalize_brand_text
 from bm_pricing import normalize_price_text
@@ -65,17 +66,26 @@ def changed_date(post, kind="news") -> str:
     return max(ymd(post.get(key)) for key in ("date_ymd", "modified_ymd", "date"))
 
 
-IMAGE_TYPES = {".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif"}
+IMAGE_TYPES = {".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif",
+               ".avif": "image/avif", ".svg": "image/svg+xml"}
 
 
 def enclosure(url):
     """アイキャッチの <enclosure>。RSS 2.0 では url・length・type の3つが必須。length（バイト数）は取りに行かないと
     分からないので、RSS Best Practices Profile の「不明なら 0」を使う（以前は length が無く、検証で全件エラーだった）。
-    type は拡張子から決める（以前は image/webp 固定）"""
+    type は URL のパス部分の拡張子から決める（クエリ・# の後ろは見ない）。表に無い・拡張子が無いときは enclosure を出さない
+    （以前は image/webp と申告していた。length も不明なので application/octet-stream では画像として扱われず、
+    添付ファイルに見えるだけ。enclosure は item に必須ではない）"""
     if not url:
         return ""
-    ext = re.search(r"\.[a-z0-9]+$", url.split("?")[0].lower())
-    kind = IMAGE_TYPES.get(ext.group(0) if ext else "", "image/webp")
+    try:
+        path = urlsplit(url).path
+    except ValueError:  # 壊れた URL（閉じていない [ など）でフィード全体を止めない
+        return ""
+    ext = re.search(r"\.[a-z0-9]+$", path.lower())
+    kind = IMAGE_TYPES.get(ext.group(0) if ext else "")
+    if not kind:
+        return ""
     return f'<enclosure url={quoteattr(url)} length="0" type="{kind}" />'
 
 

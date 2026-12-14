@@ -12,6 +12,7 @@
 }
 .s3d-stage {
   position: relative;
+  min-height: 100vh; /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
   min-height: 100dvh;
   width: 100%;
   /* 見出し → ラベル → 端末 をフロー積み上げ。絶対配置だとタイル高が

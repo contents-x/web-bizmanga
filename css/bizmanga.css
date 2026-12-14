@@ -291,6 +291,7 @@ body:has(.bm-nav-dropdown:not(.bm-nav-dropdown-dismissed):is(.is-open, .is-mega-
 .bm-nav-dropdown:hover .bm-nav-dropdown-menu,
 .bm-nav-dropdown.is-open .bm-nav-dropdown-menu,
 .bm-nav-dropdown:focus-within .bm-nav-dropdown-menu {
+  max-height: min(80vh, calc(100vh - 88px)); /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
   max-height: min(80vh, calc(100dvh - 88px));
   overflow-y: auto;
   opacity: 1;
@@ -417,6 +418,7 @@ body:has(.bm-nav-dropdown:not(.bm-nav-dropdown-dismissed):is(.is-open, .is-mega-
               opacity 0.18s cubic-bezier(0.2, 0, 0, 1),
               padding 0.25s cubic-bezier(0.2, 0, 0, 1),
               transform 0.25s cubic-bezier(0.2, 0, 0, 1);
+  max-height: min(80vh, calc(100vh - 88px)); /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
   max-height: min(80vh, calc(100dvh - 88px));
   opacity: 1;
   pointer-events: auto;
@@ -1027,6 +1029,7 @@ body:has(.art-modal.is-open) .bm-fab { display: none !important; }
   max-width: 100%;
   height: 100vh; /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
   height: 100dvh;
+  max-height: 100vh; /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
   max-height: 100dvh;
   overflow: hidden;
   background: #000 url('../material/images/strength/hp-material-1.webp') center center / cover no-repeat;
@@ -5469,21 +5472,32 @@ a.bm-news-thumb:hover .bm-news-thumb-crop { transform: scale(1.05); }
      横読み(.wd-split が付かない)は従来どおり一体スクロール。 */
   .work-detail-overlay.wd-split {
     overflow: hidden;
+    height: 100vh; /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
     height: 100dvh;
   }
   .work-detail-overlay.wd-split .work-detail-content {
+    height: 100vh; /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
     height: 100dvh;
     min-height: 0;
+    max-height: 100vh; /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
     max-height: 100dvh;
     overflow: hidden;
   }
   /* 上ペイン: 漫画。--wd-split の比率で高さを取り、内部だけスクロール */
   .work-detail-overlay.wd-split .work-detail-left {
     flex: 0 0 auto;
-    height: calc(100dvh * var(--wd-split, 0.75));
+    height: calc(100vh * var(--wd-split, 0.75)); /* dvh 非対応のブラウザ用（dvh 版は下の @supports） */
     min-height: 0;
     overflow: hidden;
     transition: height 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  /* var() を含む宣言は「vh の行 → dvh の行」の2行の組では予備にならない。dvh を知らないブラウザでも
+     読み込み時は有効として扱われて後の行が勝ち、値を計算する時点で無効＝高さ auto に落ちる（SPEC §0.5b）。
+     dvh 版は @supports で対応ブラウザにだけ渡す */
+  @supports (height: 100dvh) {
+    .work-detail-overlay.wd-split .work-detail-left {
+      height: calc(100dvh * var(--wd-split, 0.75));
+    }
   }
   /* ドラッグ中は指に追従させる（トランジションが遅延に見えるため切る） */
   .work-detail-overlay.wd-split.wd-split-dragging .work-detail-left {

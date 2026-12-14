@@ -27,31 +27,48 @@ def is_noindex(path):
     return file.is_file() and bool(ROBOTS_NOINDEX.search(file.read_text(encoding="utf-8", errors="replace")))
 
 
+def was_indexable(path, base):
+    """push の前の版（base）では検索に出していたページか。この push で noindex にしたページは、
+    検索結果から早く外してもらうため通知を続ける。前の版が無い・取れない（最初の push・浅い clone・
+    この push で足したページ）ときは False＝余計に通知しない"""
+    if not base or path == "404.html":
+        return False
+    result = subprocess.run(["git", "show", f"{base}:{path}"], capture_output=True)
+    if result.returncode != 0:
+        return False
+    return not ROBOTS_NOINDEX.search(result.stdout.decode("utf-8", errors="replace"))
+
+
 def get_changed_urls():
     """push の全コミットで変わったファイル → URL に変換"""
     before = os.environ.get("INDEXNOW_BEFORE")
     after = os.environ.get("INDEXNOW_AFTER")
+    # --no-renames: 名前を変えた・似たページを消して足したときも、消えた側の URL を一覧に残す
     if before or after:
         if not all(re.fullmatch(r"[0-9a-fA-F]{40,64}", v or "") for v in (before, after)):
             raise ValueError("IndexNow commit IDs must be full hexadecimal hashes")
+        base = before if before.strip("0") else None
         command = (["git", "ls-tree", "-r", "--name-only", after]
-                   if not before.strip("0") else
-                   ["git", "diff", "--name-only", before, after, "--"])
+                   if base is None else
+                   ["git", "diff", "--no-renames", "--name-only", before, after, "--"])
     else:
-        command = ["git", "diff", "--name-only", "HEAD~1", "HEAD", "--"]
+        base = "HEAD~1"
+        command = ["git", "diff", "--no-renames", "--name-only", "HEAD~1", "HEAD", "--"]
     try:
         out = subprocess.check_output(command, text=True)
     except subprocess.CalledProcessError:
         # before が手元に無い（強制push後など）。黙って0件にせず直前コミットとの差分で通知する
         print("::warning::IndexNow: push range unavailable; falling back to the last commit",
               file=sys.stderr)
-        out = subprocess.check_output(["git", "diff", "--name-only", "HEAD~1", "HEAD", "--"], text=True)
+        base = "HEAD~1"
+        out = subprocess.check_output(["git", "diff", "--no-renames", "--name-only", "HEAD~1", "HEAD", "--"],
+                                      text=True)
     urls = []
     for f in out.splitlines():
         f = f.strip()
         if not re.search(r"\.(html|xml|txt)$", f):
             continue
-        if f.endswith(".html") and is_noindex(f):
+        if f.endswith(".html") and is_noindex(f) and not was_indexable(f, base):
             continue
         if f == "index.html":
             urls.append(f"https://{HOST}/")

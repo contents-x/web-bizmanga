@@ -67,9 +67,13 @@
   });
 
   // ===== モーダル本体 =====
+  // 開いた回ごとの番号。縦読みの判定（画像の読み込み待ち）が届いたときに、同じ回のポップアップがまだ開いているかを確かめる
+  var wdOpenSeq = 0;
+
   function open(workId) {
     var work = worksMap[workId];
     if (!work) return false;
+    var seq = ++wdOpenSeq;
     showLoader();
 
     var titleJa = work.title_ja || '';
@@ -173,7 +177,8 @@
           : 'https://contentsx.jp/material/manga/' + work.id + '/01.webp';
         if (window.bmViewType && window.bmViewType.probeVerticalByImage) {
           window.bmViewType.probeVerticalByImage(firstSrc).then(function(isV) {
-            if (isV) applyVerticalMode();
+            // 判定が届く前に閉じた・別の作品を開いたときは何もしない（後から開いた横読みの作品が縦読みに変わり、ドットと矢印が消えていた。2026-12-14）
+            if (isV && seq === wdOpenSeq && wdOverlay.classList.contains('active')) applyVerticalMode();
           });
         }
       }
