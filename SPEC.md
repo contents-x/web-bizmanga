@@ -713,7 +713,7 @@ https://bizmanga.contentsx.jp/contact?plan={full|hybrid}
 | `js/bm-tracking.js` | ユーザー行動ログ | `window.bmGetTrackingNote()` で出力 |
 | `js/bm-wp-api.js` | WP API クライアント | `window.BM_WORKS_DATA` 等をグローバル公開。**取得するのはそのデータを使う画面要素があるページだけ**（ファイル内の `USED_BY`。2026-10-15 Issue #85）: ホーム＝`/works`・`/works?site=bizmanga`・`/works-new`・`/news`・`/columns`、制作事例＝`/works?site=bizmanga`、ニュース＝`/news`、コラム一覧＝静的カードがあれば無し。`/library` はホームと制作事例でだけ先読みする（結果は使わない。ビズ書庫の `works.js` が同じURLを取得するので、WP の応答の max-age=300 でブラウザのキャッシュに載せておく。`BM_LIBRARY_DATA` は読む側が無いので廃止し、先読みは `bm-all-data-ready` を待たせない）。全部を同時に取りに行き、ニュース・コラムは漫画事例の取得を待たない。イベント: `bm-data-ready`（漫画事例の取得後。使わないページでは即時）/ `bm-news-ready`（ニュースの取得後。`detail = { ok, count }`）/ `bm-all-data-ready`（このページで取得したもの全部の後。失敗があっても出す） |
 | `js/bm-wp-config.js` | WP設定 | API baseURL / cache TTL / メンテナンス表示スイッチ（§5「WordPress 一時停止スイッチ」）。ビズ書庫（`works.js`）も `apiBase` を使う（`works.js` より前に読む） |
-| `js/bm-view-type.js` | 漫画ビュー縦読み/見開き判定 **一元管理** | `window.bmViewType.{isForcedVertical, isVerticalOnly, isVerticalByRatio, probeVerticalByImage}`。閾値・優先順を変えるときはこの1ファイルだけ触る |
+| `js/bm-view-type.js` | 漫画ビュー縦読み/見開き判定 **一元管理** | `window.bmViewType.{isForcedVertical, isVerticalOnly, isVerticalByRatio, probeVerticalByImage}`。閾値・優先順を変えるときはこのファイルを触る。ただし `works.js` の表紙の縦長判定（`probeCoverImages`）に、このファイルが読めなかったときの予備として同じ判定（height/width `>` 1.8）があるので、閾値を変えるときはそちらも合わせて直す |
 | `sw.js` | Service Worker（表紙キャッシュ） | `index.html` / `biz-library.html` で登録 |
 
 ## 4. 表示言語
@@ -1290,7 +1290,7 @@ ui-ux-pro-max の「Swiss Modernism 2.0」+「Newsletter/Content First」パタ�
 
 ### 2026-11-30 使われていないコードの削除（動きは変わらない）
 
-- `js/works.js`: 何もしない `showMangaLoader`/`hideMangaLoader`、`watchImgLoad`（`prepareImgLoad` を src の前に呼ぶ形に）、使われない `docsToToggle`・`bookSpine`・`handleSpreadKeyboard`、無い作品 `about-bizmanga` 用の `.wide`、見開きの片ページ（`leftNum === null`）の分岐（`buildSpreads` は必ず2面を作る）、`closeManga()` の直リンク用の分岐、`verticalOnly` の二重設定。表紙の縦長の判定は `bm-view-type.js` の `isVerticalByRatio` を使う（1.8 の直書きをやめた）
+- `js/works.js`: 何もしない `showMangaLoader`/`hideMangaLoader`、`watchImgLoad`（`prepareImgLoad` を src の前に呼ぶ形に）、使われない `docsToToggle`・`bookSpine`・`handleSpreadKeyboard`、無い作品 `about-bizmanga` 用の `.wide`、見開きの片ページ（`leftNum === null`）の分岐（`buildSpreads` は必ず2面を作る）、`closeManga()` の直リンク用の分岐、`verticalOnly` の二重設定。表紙の縦長の判定は `bm-view-type.js` の `isVerticalByRatio` を使う（1.8 の直書きをやめた）。ただし `bm-view-type.js` が読めなかったとき（`window.bmViewType` が無い）だけは、`works.js` がその場で同じ判定（height/width `>` 1.8）をする予備を残す（`toMangaEntry` と同じ考え方。予備が無いと、とても縦長の表紙に `.tall-cover` が付かず、PC で見開きとして開くことがあった。2026-12-14 PR #133 のレビュー）
 - `css/works.css`: 制作過程カルーセル（`.pre-*`）、`.works-count*`・`.work-tag*`・`.book.single-page`・`.book-page.empty`・`.footer-logo*`・旧ナビ（`.nav-links*` ほか）
 - `js/bm-embed-viewer.js` の `makeNav` と `css/bm-embed-viewer.css` の `.ev-nav*`、`js/bm-lp-library-embed.js` の制作事例カード（`data-bm-lp-cases`）
 - `js/mpc.js` の数字カウントアップ・追従CTA・比較表の sticky 補正（対象の要素がページに無い）、`js/bm-lp-v2.js` の章目次のスクロールスパイと `.lpv2-toc*`

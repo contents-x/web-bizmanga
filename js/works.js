@@ -257,8 +257,13 @@ function probeCoverImages() {
 
     function checkTall() {
       if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-        // 縦長のしきい値は js/bm-view-type.js だけが持つ（openManga と同じ判定。以前はここだけ 1.8 を直書きしていた）
-        if (window.bmViewType && window.bmViewType.isVerticalByRatio(img.naturalWidth, img.naturalHeight)) {
+        // 縦長の判定は js/bm-view-type.js の isVerticalByRatio に任せる（openManga と同じ判定）。
+        // bm-view-type.js が読めなかったとき（window.bmViewType が無い）だけ、とても縦長の作品を見開きで開かないよう
+        // ここで判定する（toMangaEntry と同じ考え方）。1.8 と「>」は bm-view-type.js の VERTICAL_ASPECT_THRESHOLD と同じ（変えるときは両方）
+        var vt = window.bmViewType;
+        var isTall = vt ? vt.isVerticalByRatio(img.naturalWidth, img.naturalHeight)
+                        : (img.naturalHeight / img.naturalWidth) > 1.8;
+        if (isTall) {
           data.tallCover = true;
           data.verticalOnly = true;
           data.viewType = 'vertical';
