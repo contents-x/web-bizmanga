@@ -20,9 +20,7 @@
   <meta property="og:url" content="{{url}}">
   <meta property="og:site_name" content="ビズマンガ">
   <meta property="og:image" content="{{thumbnail}}">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="{{title_ja}}｜ビズマンガ コラム">
+{{og_image_size}}  <meta property="og:image:alt" content="{{title_ja}}｜ビズマンガ コラム">
   <meta property="og:locale" content="ja_JP">
   <meta property="article:published_time" content="{{date_ymd}}T00:00:00+09:00">
   <meta property="article:modified_time" content="{{modified_ymd}}T00:00:00+09:00">
@@ -60,9 +58,7 @@
   "description": "{{description}}",
   "image": {
     "@type": "ImageObject",
-    "url": "{{thumbnail}}",
-    "width": 1200,
-    "height": 630
+    "url": "{{thumbnail}}"
   },
   "datePublished": "{{date_ymd}}",
   "dateModified": "{{modified_ymd}}",
@@ -77,7 +73,6 @@
       "jobTitle": "ビズマンガHP責任者",
       "description": "Contents X 株式会社 ビズマンガ事業部 HP責任者。BizManga サイトの企画・SEO・コンテンツ運用全般を統括。法政大学在学中。",
       "url": "https://contentsx.jp/leadership#hirasawa",
-      "image": "https://contentsx.jp/material/images/leadership/hirasawa.webp",
       "knowsAbout": ["ビジネスマンガ制作", "BtoB SEO", "コンテンツマーケティング", "Webサイト企画", "BizManga"],
       "sameAs": ["https://x.com/hirasawa4323"],
       "worksFor": { "@id": "https://contentsx.jp/#organization" },
@@ -91,7 +86,6 @@
       "jobTitle": "Contents X 株式会社 代表取締役 / Founder",
       "description": "Contents X 株式会社 代表取締役・ファウンダー。マンガ・アニメーション業界での企画・プロデュース経験を経て、2026年3月3日に Contents X 株式会社を設立。",
       "url": "https://contentsx.jp/leadership#kuromiya",
-      "image": "https://contentsx.jp/material/images/leadership/kuromiya.webp",
       "knowsAbout": ["ビジネスマンガ制作", "BtoBマーケティング", "縦スクロール漫画", "IP開発", "コンテンツマーケティング"],
       "worksFor": { "@id": "https://contentsx.jp/#organization" },
       "affiliation": { "@id": "https://bizmanga.contentsx.jp/#organization" }

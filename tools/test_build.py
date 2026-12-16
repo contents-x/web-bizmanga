@@ -1,5 +1,5 @@
 """Offline regression tests for builder boundaries and existing output contracts."""
-from contextlib import redirect_stdout
+from contextlib import nullcontext, redirect_stdout
 from html.parser import HTMLParser
 import importlib.util
 import io
@@ -476,6 +476,89 @@ class BuildTests(unittest.TestCase):
             indexnow.get_changed_urls()
             self.assertEqual(git.call_args.args[0][1], 'ls-tree')
 
+    def test_indexnow_skips_pages_kept_out_of_search(self):
+        # 404.html と robots に noindex を書いたページ（column-detail・embed-viewer など）は通知しない。消えたページは通知する
+        indexnow = module('indexnow-ping.py')
+        changed = '404.html\ncolumn-detail.html\nembed-viewer.html\npricing.html\ncolumn/gone-article.html\n'
+        with patch.dict('os.environ', {'INDEXNOW_BEFORE': 'a' * 40, 'INDEXNOW_AFTER': 'b' * 40}), \
+                patch.object(indexnow.subprocess, 'check_output', return_value=changed):
+            self.assertEqual(indexnow.get_changed_urls(), [
+                'https://bizmanga.contentsx.jp/pricing', 'https://bizmanga.contentsx.jp/column/gone-article'])
+
+    def make_indexnow_repo(self, directory):
+        """前の版（v1）と今の版（v2）を持つ一時 git リポジトリ。v2 で about を noindex にし、column-detail は前から noindex、
+        draft は noindex で新しく足し、old-page は new-page に名前を変える（古い URL は 404 になる）"""
+        root = Path(directory).resolve()
+        env = git_test_env()
+
+        def git(*args):
+            return subprocess.check_output(['git', *args], cwd=root, env=env, stderr=subprocess.STDOUT, text=True).strip()
+
+        def page(name, robots=None, extra=''):
+            meta = f'<meta name="robots" content="{robots}">' if robots else ''
+            return (f'<!DOCTYPE html><html><head><meta charset="utf-8">{meta}<title>{name}</title></head><body>'
+                    + '<p>shared template line</p>\n' * 30 + extra + '</body></html>\n')
+
+        def write(pages):
+            for name, text in pages.items():
+                (root / name).write_text(text, encoding='utf-8')
+
+        git('init', '-q', '--initial-branch=main')
+        write({'404.html': page('404'), 'pricing.html': page('pricing'), 'about.html': page('about'),
+               'column-detail.html': page('column-detail', 'noindex, follow'), 'old-page.html': page('old-page')})
+        git('add', '-A')
+        git('commit', '-q', '-m', 'v1')
+        git('mv', 'old-page.html', 'new-page.html')
+        write({'404.html': page('404', extra='<p>edit</p>'), 'about.html': page('about', 'noindex'),
+               'column-detail.html': page('column-detail', 'noindex, follow', '<p>edit</p>'),
+               'draft.html': page('draft', 'noindex'), 'new-page.html': page('old-page', extra='<p>edit</p>')})
+        git('add', '-A')
+        git('commit', '-q', '-m', 'v2')
+        return root, git('rev-parse', 'HEAD~1'), git('rev-parse', 'HEAD')
+
+    def indexnow_urls(self, root, before, after, diff=None):
+        """一時リポジトリの中で get_changed_urls を動かす（IndexNow へは送らない）。diff を渡すと差分の一覧だけ差し替える"""
+        indexnow = module('indexnow-ping.py')
+        cwd = os.getcwd()
+        os.chdir(root)
+        try:
+            with patch.object(indexnow, 'ROOT', root), \
+                    patch.dict('os.environ', {'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
+                                              'INDEXNOW_BEFORE': before, 'INDEXNOW_AFTER': after}), \
+                    patch('sys.stderr', io.StringIO()), \
+                    (patch.object(indexnow.subprocess, 'check_output', return_value=diff) if diff else nullcontext()):
+                return [url.removeprefix('https://bizmanga.contentsx.jp') for url in indexnow.get_changed_urls()]
+        finally:
+            os.chdir(cwd)
+
+    def test_indexnow_notifies_page_turned_noindex_in_this_push(self):
+        # この push で noindex にしたページは、検索結果から早く外してもらうため通知する。
+        # 前の版から noindex（column-detail）・noindex で新しく足したページ（draft）・404.html は通知しない
+        with tempfile.TemporaryDirectory(prefix='bm-indexnow-test-') as directory:
+            root, v1, v2 = self.make_indexnow_repo(directory)
+            urls = self.indexnow_urls(root, v1, v2)
+            self.assertIn('/about', urls)
+            for skipped in ('/column-detail', '/draft', '/404'):
+                self.assertNotIn(skipped, urls)
+
+    def test_indexnow_notifies_old_url_of_renamed_page(self):
+        # 名前を変えたページの古い URL は 404 になる。消えたページと同じく、検索結果から外してもらうため通知する
+        # （git の名前変更の検出に任せると、古い方のパスが差分の一覧に出ない）
+        with tempfile.TemporaryDirectory(prefix='bm-indexnow-test-') as directory:
+            root, v1, v2 = self.make_indexnow_repo(directory)
+            self.assertEqual(self.indexnow_urls(root, v1, v2), ['/about', '/new-page', '/old-page'])
+
+    def test_indexnow_without_previous_version_skips_noindex_pages(self):
+        # 前の版が無い・読めないときは、今 noindex のページを通知しない（余計に通知しない）。落ちずに続ける
+        with tempfile.TemporaryDirectory(prefix='bm-indexnow-test-') as directory:
+            root, v1, v2 = self.make_indexnow_repo(directory)
+            # 最初の push（before が 0 だけ）: 全ファイルが対象。今 noindex のページは前の版が無いので通知しない
+            self.assertEqual(self.indexnow_urls(root, '0' * 40, v2), ['/new-page', '/pricing'])
+            # before が手元に無い（強制 push・浅い clone）: 直前コミットとの差分に切り替え、前の版も直前コミットで見る
+            self.assertEqual(self.indexnow_urls(root, 'f' * 40, v2), ['/about', '/new-page', '/old-page'])
+            # 差分は取れたが前の版のファイルを読めない: 通知しない
+            self.assertEqual(self.indexnow_urls(root, 'c' * 40, v2, diff='about.html\n'), [])
+
     def test_missing_artists_page_does_not_publish_data(self):
         artists = module('build-artists.py')
         with tempfile.TemporaryDirectory() as directory:
@@ -676,18 +759,26 @@ class StaticBuildIssue86Tests(unittest.TestCase):
     def test_root_pages_and_llms_txt_link_only_to_existing_pages(self):
         # 消えたコラム（WP で slug を変えると自動ビルドが旧ページを消す）への内部リンクが、手書きのページと
         # llms.txt に残っていた（/column/btob-manga-cvr-strategy ほか。2026-11-29 に削除・付け替え）。
-        # check-site.py は script/stylesheet しか見ないので、ここでリンク先のファイルがあることを確かめる
-        def exists(path):
-            path = path.split('#')[0].split('?')[0]
-            if path in ('', '/'):
-                return True
-            rel = path.lstrip('/')
-            return any((ROOT / c).is_file() for c in (rel, rel + '.html', rel.rstrip('/') + '/index.html'))
+        # check-site.py は script/stylesheet しか見ないので、ここでリンク先のファイルがあることを確かめる。
+        # 「ある」は公開されるファイル（tools/build-site-artifact.py の is_public）だけ。リポジトリにあっても公開しない
+        # ファイル（tools/・docs/・*.md）へのリンクは本番で 404 になる。解決は GitHub Pages と同じ（test_site_artifact.resolves）
+        artifact = module('build-site-artifact.py')
 
-        for source in sorted(ROOT.glob('*.html')) + [ROOT / 'llms.txt']:
+        def exists(path):
+            p = path.split('#')[0].split('?')[0].lstrip('/')
+            candidates = [p + 'index.html'] if p == '' or p.endswith('/') else [p, p + '.html', p + '/index.html']
+            return any((ROOT / c).is_file() and artifact.is_public(c) for c in candidates)
+
+        self.assertTrue((ROOT / 'SPEC.md').is_file())
+        self.assertFalse(exists('/SPEC.md'), 'a repository file that is not published does not count')
+        self.assertTrue(exists('/pricing') and exists('/'))
+        sources = sorted(ROOT.glob('*.html')) + [ROOT / 'llms.txt'] + sorted((ROOT / 'tools' / 'templates').glob('*.html.tpl'))
+        for source in sources:
             text = source.read_text(encoding='utf-8')
             links = set(re.findall(r'href="(/[^"/][^"]*|/)"', text))
             links |= set(re.findall(r'https://bizmanga\.contentsx\.jp(/[^)\s"<>]*)', text))
+            # テンプレートの {{slug}} などはビルド時に決まるので見ない
+            links = {link for link in links if '{{' not in link}
             for link in sorted(links):
                 with self.subTest(page=source.name, link=link):
                     self.assertTrue(exists(link), f'{source.name} links to a missing page: {link}')
@@ -734,6 +825,184 @@ class StaticBuildIssue86Tests(unittest.TestCase):
         self.assertIn('<meta property="og:image:width" content="1200">', built)
         self.assertIn('<meta property="og:image:height" content="630">', built)
         self.assertNotIn('{{', built)
+
+        def image_objects(page):
+            # 構造化データの画像は寸法を書かない（画像ごとに違い、テンプレートでは分からない）
+            docs = [json.loads(m[1]) for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
+            return [d['image'] for d in docs if isinstance(d.get('image'), dict)]
+
+        for page_html in (without, built):
+            self.assertTrue(image_objects(page_html))
+            for image in image_objects(page_html):
+                self.assertNotIn('width', image)
+
+        # コラム: WP のアイキャッチ（1024x576 など）には寸法を出さず、サイト共通の OG 画像（1200x630）のときだけ出す
+        columns = module('build-columns.py')
+        column_template = columns.TEMPLATE_PATH.read_text(encoding='utf-8')
+        base = {'id': 7, 'slug': 'og-size', 'title_ja': 'T'}
+        thumb = 'https://cms.contentsx.jp/wp-content/uploads/2026/11/sample-1024x576.webp'
+        with_thumb = columns.build_detail_page(dict(base, thumbnail=thumb), {'content': '<p>Body</p>'}, column_template)
+        self.assertIn(f'<meta property="og:image" content="{thumb}">', with_thumb)
+        self.assertNotIn('og:image:width', with_thumb)
+        fallback = columns.build_detail_page(base, {'content': '<p>Body</p>'}, column_template)
+        self.assertIn('og-index.webp', fallback)
+        self.assertIn('<meta property="og:image:width" content="1200">', fallback)
+        for page_html in (with_thumb, fallback):
+            self.assertNotIn('{{', page_html)
+            for image in image_objects(page_html):
+                self.assertNotIn('width', image)
+
+    def test_numbers_note_stays_when_common_references_are_dropped(self):
+        # 本文に参考文献がある記事で共通の参考文献の枠ごと外し、最後の項目の数値の但し書きまで消えていた
+        columns = module('build-columns.py')
+        template = columns.TEMPLATE_PATH.read_text(encoding='utf-8')
+        base = {'id': 7, 'slug': 'refs', 'title_ja': 'T'}
+        aside = columns.REFS_ASIDE.search(template)[0]
+        items = re.findall(r'<li>.*?</li>', aside, re.S)
+        note = next(item for item in items if '自社実績調査' in item)
+        references = [item for item in items if item != note]
+        self.assertTrue(references)
+        # 本文に参考文献が無い記事: 共通の枠をテンプレートのまま（見出し・文献・但し書き）出す
+        plain = columns.build_detail_page(base, {'content': '<p>Body</p>'}, template)
+        self.assertEqual(plain.count(aside), 1)
+        # 本文に参考文献がある記事: 見出しと文献は出さず、但し書きだけを同じ枠（既存の class）で本文の後に出す
+        for own in ('<h2>本記事の参考文献・出典</h2><ul><li>A</li></ul>', '<p>参考資料</p><ul><li>A</li></ul>'):
+            with self.subTest(own=own):
+                page = columns.build_detail_page(base, {'content': '<p>Body</p>' + own}, template)
+                self.assertEqual(page.count(note), 1)
+                self.assertNotIn('bm-col-static-refs-title', page)
+                for item in references:
+                    self.assertNotIn(item, page)
+                kept = re.search(r'<aside class="bm-col-static-refs"[^>]*>(.*?)</aside>', page, re.S)
+                self.assertIsNotNone(kept)
+                self.assertIn('<ul class="bm-col-static-refs-list">', kept[1])
+                self.assertIn(note, kept[1])
+                self.assertNotIn('aria-label="参考文献"', kept[0])
+                self.assertLess(page.index('<div class="bm-col-static-content">'), kept.start())
+                self.assertLess(kept.end(), page.index('</article>'))
+
+    def test_common_references_are_not_added_twice(self):
+        # 本文に参考文献・参考資料の節がある記事に、テンプレートの共通の参考文献を重ねて付けていた
+        columns = module('build-columns.py')
+        template = columns.TEMPLATE_PATH.read_text(encoding='utf-8')
+        base = {'id': 7, 'slug': 'refs', 'title_ja': 'T'}
+        # 共通の参考文献の見出し（本文に参考文献がある記事では、枠には数値の但し書きだけが残る）
+        common = 'class="bm-col-static-refs-title"'
+        plain = columns.build_detail_page(base, {'content': '<p>Body</p>'}, template)
+        self.assertEqual(plain.count(common), 1)
+        for own in ('<h2>本記事の参考文献・出典</h2><ul><li>A</li></ul>', '<h3>参考資料</h3>',
+                    '<p>参考資料</p><ul><li>A</li></ul>'):
+            with self.subTest(own=own):
+                page = columns.build_detail_page(base, {'content': '<p>Body</p>' + own}, template)
+                self.assertEqual(page.count(common), 0)
+                self.assertIn('</article>', page)
+        # 「出典付きで示す…」のような本文の見出しでは外さない
+        page = columns.build_detail_page(base, {'content': '<h2>出典付きで示す3つの根拠</h2><p>Body</p>'}, template)
+        self.assertEqual(page.count(common), 1)
+
+    def test_own_references_are_judged_by_the_whole_heading(self):
+        # PR #132 の見直し: 見出しの一部に「参考資料」があるだけで共通の参考文献を外し（「営業の参考資料の作り方」）、
+        # 見出しの中にタグがあると当たらず本文の節と2つ並んでいた（<h2><strong>参考文献</strong></h2>）。
+        # 見出しの文字（タグを外し、文字参照を戻し、空白をまとめたもの）の全体で判定する
+        columns = module('build-columns.py')
+        own = (
+            # 今まで当たっていた形
+            '<h2 class="wp-block-heading">本記事の参考文献・出典</h2>', '<h3>参考資料</h3>', '<h4>参考文献</h4>',
+            '<p>参考資料</p>', '<p class="wp-block-paragraph">参考文献・出典</p>',
+            # 見出しの中のタグ・文字参照・空白
+            '<h2><strong>参考文献</strong></h2>', '<h2 class="wp-block-heading"><span>参考</span><b>資料</b></h2>',
+            '<h3>参考文献&nbsp;・ 出典</h3>', '<h3>\n  参考資料\n</h3>', '<p><strong>参考資料</strong></p>',
+            # 前後の記号・番号・組み合わせ
+            '<h2>【参考文献】</h2>', '<h2>■ 出典</h2>', '<h2>1. 参考文献</h2>', '<h3>（3）出典・参考資料</h3>',
+            '<h2>参考文献と出典</h2>', '<h2>参考文献一覧</h2>', '<h2>参考資料：</h2>',
+        )
+        not_own = (
+            '<h2>営業の参考資料の作り方</h2>', '<h2><strong>営業の参考資料</strong>の作り方</h2>',
+            '<h3>参考資料ダウンロード</h3>', '<h2>参考文献の書き方</h2>', '<h2>出典付きで示す3つの根拠</h2>',
+            '<h5>参考文献</h5>',  # 見る見出しの階層（h2〜h4）は変えない
+            '<p>参考資料は<a href="/download">こちら</a></p>', '<p>出典：総務省「通信利用動向調査」</p>',
+            '<p>出典</p>',  # 段落は「参考文献」「参考資料」を含むものだけ（図や表の出典の書き出しのこともある）
+            # リンクのある段落は当てない（資料ダウンロードへの案内など。PR #132 の再レビュー）
+            '<p><a href="/download">参考資料</a></p>', '<p><strong><a href="/x">参考文献</a></strong></p>',
+            '<p>【<A HREF="/download">参考資料</A>】</p>',
+            '<pre>参考資料</pre>', '',
+        )
+        for body in own:
+            with self.subTest(own=body):
+                self.assertTrue(columns.has_own_references('<p>Body</p>' + body + '<ul><li>A</li></ul>'))
+        for body in not_own:
+            with self.subTest(not_own=body):
+                self.assertFalse(columns.has_own_references('<p>Body</p>' + body + '<ul><li>A</li></ul>'))
+
+        # ページでも: 太字入りの見出しの記事では共通の節（見出しと文献リスト）を外し、「営業の参考資料の作り方」の記事では残す。
+        # 外すときも数値の但し書きは残すので、枠（bm-col-static-refs）ではなく見出しと文献の項目で見る
+        # （test_common_references_are_not_added_twice・test_numbers_note_stays_when_common_references_are_dropped と同じ目印）
+        template = columns.TEMPLATE_PATH.read_text(encoding='utf-8')
+        base = {'id': 7, 'slug': 'refs', 'title_ja': 'T'}
+        common = 'class="bm-col-static-refs-title"'
+        bold = columns.build_detail_page(
+            base, {'content': '<p>Body</p><h2 class="wp-block-heading"><strong>参考文献</strong></h2><ul><li>A</li></ul>'},
+            template)
+        self.assertEqual(bold.count(common), 0)
+        self.assertNotIn('Paivio', bold)
+        self.assertIn('自社実績調査', bold)
+        sales = columns.build_detail_page(base, {'content': '<h2>営業の参考資料の作り方</h2><p>Body</p>'}, template)
+        self.assertEqual(sales.count(common), 1)
+        self.assertIn('Paivio', sales)
+
+    def test_feed_items_are_complete_and_labelled(self):
+        # RSS 2.0 の enclosure は url・length・type が必須。ニュースは「コラム」と分類しない。抜粋は比率の表現も言い換える
+        feed = module('build-feed.py')
+        self.assertEqual(feed.enclosure('https://example.test/a-1024x576.webp'),
+                         '<enclosure url="https://example.test/a-1024x576.webp" length="0" type="image/webp" />')
+        self.assertIn('type="image/jpeg"', feed.enclosure('https://example.test/a.JPG?x=1'))
+        self.assertEqual(feed.enclosure(''), '')
+        news = feed.build_item({'id': 5, 'title_ja': 'お知らせ', 'tag_ja': 'お知らせ', 'date': '2026-11-01'}, 'news')
+        self.assertIn('<category>お知らせ</category>', news)
+        untagged = feed.build_item({'id': 6, 'title_ja': 'N', 'tag_ja': '', 'date': '2026-11-01'}, 'news')
+        self.assertIn('<category>ニュース</category>', untagged)
+        column = feed.build_item({'id': 7, 'slug': 'c', 'title_ja': 'C', 'date': '2026-11-01',
+                                  'excerpt_ja': '人間7割×AI3割のハイブリッド制作で作ります'}, 'column')
+        self.assertIn('独自の制作メソッド', column)
+        self.assertIn('<category>コラム</category>', column)
+
+    def test_feed_enclosure_type_comes_from_the_url_path(self):
+        # enclosure の type は URL のパス部分の拡張子から決める（クエリ・# の後ろ・大文字に惑わされない）。
+        # 以前は表に無い .avif・.svg や拡張子の無い URL も image/webp と申告していた。分からないときは enclosure を出さない
+        from xml.etree import ElementTree
+        feed = module('build-feed.py')
+        known = {
+            'https://example.test/a.avif': 'image/avif',
+            'https://example.test/a.svg': 'image/svg+xml',
+            'https://example.test/A.PNG': 'image/png',
+            'https://example.test/a.Avif?ver=1': 'image/avif',
+            'https://example.test/a.webp?ver=1.2': 'image/webp',
+            'https://example.test/a.png#top': 'image/png',
+            'https://example.test/a.gif?ver=1#top': 'image/gif',
+            'https://example.test/a.jpeg': 'image/jpeg',
+            'https://example.test/a-1024x576.jpg': 'image/jpeg',
+        }
+        unknown = ('https://example.test/image', 'https://example.test/image?format=webp',
+                   'https://example.test/get.php?file=a.webp', 'https://example.test/a.heic',
+                   'https://example.test', 'https://example.test/dir.v2/',
+                   'https://[broken/a.webp')  # 読めない URL でフィード全体を止めない
+        # length は取りに行かない（不明の 0）。WP が止まっていても、ネットにつながずに作れること
+        with patch('socket.socket.connect', side_effect=AssertionError('enclosure must not fetch the image')):
+            for url, kind in known.items():
+                with self.subTest(url=url):
+                    self.assertEqual(feed.enclosure(url), f'<enclosure url="{url}" length="0" type="{kind}" />')
+            for url in unknown:
+                with self.subTest(url=url):
+                    self.assertEqual(feed.enclosure(url), '')
+            # 種類の分からないサムネイルの記事も、enclosure が無いだけで XML として正しい
+            item = ElementTree.fromstring(feed.build_item(
+                {'id': 8, 'slug': 's', 'title_ja': 'T', 'thumbnail': 'https://example.test/image'}, 'column'))
+            self.assertIsNone(item.find('enclosure'))
+            # url の & と " はエスケープされ、読み戻すと元の URL
+            url = 'https://contentsx.jp/a.webp?x=1&y="2"'
+            item = ElementTree.fromstring(feed.build_item(
+                {'id': 9, 'slug': 's', 'title_ja': 'T', 'thumbnail': url}, 'column'))
+            self.assertEqual(item.find('enclosure').attrib, {'url': url, 'length': '0', 'type': 'image/webp'})
 
     def test_work_page_text_skips_missing_period_and_pages(self):
         # WP に納期・ページが無い作品で「約—の制作期間」「全—ページ構成」と出ていた（2026-11-29 時点で12作品）

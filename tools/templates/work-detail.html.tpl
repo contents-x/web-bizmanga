@@ -69,9 +69,7 @@
     "inLanguage": "ja",
     "image": {
       "@type": "ImageObject",
-      "url": "{{og_image}}",
-      "width": 1200,
-      "height": 630
+      "url": "{{og_image}}"
     },
     "genre": "{{category}}",
     "creator": { "@id": "https://bizmanga.contentsx.jp/#organization" },
