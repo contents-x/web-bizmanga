@@ -753,8 +753,6 @@ def generate_category_pages(works):
             "{{itemlist_jsonld}}": itemlist_jsonld,
             "{{og_image}}": og_image,
             "{{url}}": f"{SITE}/works/category/{slug}",
-            # ビルド日ではなく所属作品の実更新日の最大値を使う（毎日変わる嘘の更新日を防ぐ。
-            # APIにmodified_ymdが無い間は従来通りビルド日にフォールバック） 2026-06-12
         }
         out = render_template(template, replacements)
         write_text(CATEGORY_DIR / f"{slug}.html", out)
