@@ -878,6 +878,17 @@ WordPress 側の保守などで止めたいときに、**`js/bm-wp-config.js` �
 - `biz-library.html` だけは旧 `.footer`（`css/works.css` で装飾。QRダイレクトモードでは非表示 §2.1）
 - testimonials / testimonial-detail は、works.css 依存の `.footer`（このページでは装飾なし）／リンク無しで崩れていたため、1. のマークアップ（strength.html などと同一）に置き換えた
 
+
+### 6.4 サイトのアイコン（ファビコン・検索結果のアイコン）（2026-12-16）
+- 形: 漫画のコマ割り（オレンジの縦長のコマ・黒のコマ・オレンジのコマ）を四角いっぱいに描き、白い区切り線で分けたもの。色はロゴと同じオレンジ `#DB5D28` と黒。2026-12-16 に4案から選んだ。それまでは ContentsX のサイトに置いた 36px の画像（`https://contentsx.jp/material/images/logo/bizmanga-icon.png`）を読んでいた。この画像は Google が検索結果のアイコンにすすめる 48px 以上に足りず、別のサイトにあった（ContentsX 側の画像は消していない）
+- 全ページの `<head>` に次の3行を置く（ルートの29ページ、コラム・作品・作品カテゴリの生成ページ、`tools/templates/` の3つ）。ページを足すときも同じ3行を入れる
+  - `<link rel="icon" href="/favicon.ico" sizes="48x48">`: 16・32・48px を1つにまとめた ico。`sizes` は外さない（無いと、SVG に対応したブラウザでも ico を選ぶことがある）
+  - `<link rel="icon" type="image/svg+xml" href="/material/images/icon/bizmanga-icon.svg">`: 形の正本。64×64 の座標でコマ3つを描いている
+  - `<link rel="apple-touch-icon" href="/material/images/icon/bizmanga-icon-180.png">`: iPhone のホーム画面・共有用
+- 検索結果のアイコンは、Google が各ページの `<link rel="icon">` などから選ぶ（`manifest.json` は見ない）。差し替えが検索結果に出るのは、Google がトップページを読み直した後（数日〜数週間）
+- `manifest.json` のアイコンは 48px の PNG（`/material/images/icon/bizmanga-icon-48.png`、`purpose` は `any`）。スマホへのインストールはしないと決めた（2026-12-14）ので、大きい画像（144px 以上）は manifest に入れない（入れるとインストールの条件を満たすことがある）
+- 形を変えるときは、SVG を直してから PNG と ico を書き出し直す。32・48・180px は SVG の座標を32倍の大きさで描き、面積の平均で縮める。16px だけは、斜めの区切り線がにじまないよう1マスずつ並べ直している（上の8行は左から7列目、下の8行は6列目を白の区切り線にし、8行目を横の区切り線にする。黒のコマは1〜7行目）
+
 ## 7. ホームページ特殊動作
 
 ### 7.1 追従CTA（`.bm-fab`）— 全ページ共通

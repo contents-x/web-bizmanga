@@ -44,7 +44,9 @@
   (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "wd18nkhvy8");
   </script>
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="https://contentsx.jp/material/images/logo/bizmanga-icon.png">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="/material/images/icon/bizmanga-icon.svg">
+  <link rel="apple-touch-icon" href="/material/images/icon/bizmanga-icon-180.png">
   <!-- Styles -->
   <link rel="stylesheet" href="/css/bizmanga.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">

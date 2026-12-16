@@ -12,16 +12,10 @@
   "categories": ["business", "productivity", "marketing"],
   "icons": [
     {
-      "src": "https://contentsx.jp/material/images/logo/bizmanga-icon.png",
-      "sizes": "192x192",
+      "src": "/material/images/icon/bizmanga-icon-48.png",
+      "sizes": "48x48",
       "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "https://contentsx.jp/material/images/logo/bizmanga-icon.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
   "shortcuts": [
