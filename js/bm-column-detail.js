@@ -155,9 +155,10 @@ document.addEventListener('DOMContentLoaded', async function() {
         related.forEach(function(item) {
           var card = document.createElement('a');
           card.className = 'bm-column-card';
-          // 静的ページ /column/{slug} へ（column-detail?id= は検索除外の予備のページ。一覧・ホームのカード〈bm-wp-api.js〉と同じ判定。
-          // まだ静的ページが無い記事は 404.html が column-detail?id= へ送る）
-          card.href = /^[a-z0-9-]+$/.test(item.slug || '')
+          // 静的ページ /column/{slug} へ（column-detail?id= は検索除外の予備のページ。まだ静的ページが無い記事は 404.html が
+          // column-detail?id= へ送る）。判定はビルドが /column/{slug} を作る条件（tools/bm_build.py の safe_slug: 英小文字・数字で
+          // 始まり、英小文字・数字・_・- だけ、Windows の予約名を除く）と同じ。ホームのカード〈bm-wp-api.js〉も同じ判定
+          card.href = /^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$)[a-z0-9][a-z0-9_-]*$/.test(item.slug || '')
             ? '/column/' + item.slug
             : '/column-detail?id=' + encodeURIComponent(item.id);
           var thumb = item.thumbnail || 'https://contentsx.jp/material/images/og/og-index.webp';
