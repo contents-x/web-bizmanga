@@ -922,6 +922,9 @@ class StaticBuildIssue86Tests(unittest.TestCase):
             '<h5>参考文献</h5>',  # 見る見出しの階層（h2〜h4）は変えない
             '<p>参考資料は<a href="/download">こちら</a></p>', '<p>出典：総務省「通信利用動向調査」</p>',
             '<p>出典</p>',  # 段落は「参考文献」「参考資料」を含むものだけ（図や表の出典の書き出しのこともある）
+            # リンクのある段落は当てない（資料ダウンロードへの案内など。PR #132 の再レビュー）
+            '<p><a href="/download">参考資料</a></p>', '<p><strong><a href="/x">参考文献</a></strong></p>',
+            '<p>【<A HREF="/download">参考資料</A>】</p>',
             '<pre>参考資料</pre>', '',
         )
         for body in own:

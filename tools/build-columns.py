@@ -94,7 +94,7 @@ def estimate_readtime(text):
 H2_PATTERN = re.compile(r"<h2(\s[^>]*)?>(.*?)</h2>", re.DOTALL | re.IGNORECASE)
 
 # テンプレートの共通の「本記事の参考文献・出典」（<aside class="bm-col-static-refs">）と、本文がすでに持つ参考文献の節。
-# 本文に参考文献の見出し（h2〜h4。または「参考文献」「参考資料」だけの段落）がある記事では共通の節の見出しと文献リストを外す
+# 本文に参考文献の見出し（h2〜h4。または「参考文献」「参考資料」だけのリンクの無い段落）がある記事では共通の節の見出しと文献リストを外す
 # （数値の但し書きは残す。keep_only_refs_note）
 # （以前は全記事に付け、本文の節と2つ並んでいた。2026-11-30 時点で real-estate-manga-ad・manga-production-cost）。
 # 見出しは文字の全体で見る（下の OWN_REFS_*）
@@ -110,6 +110,7 @@ OWN_REFS_NUMBER = re.compile(r"\d{1,2}[.．、)）]?")
 OWN_REFS_LEAD = re.compile(r"(?:本記事|この記事|当記事|本稿)の|主な|主要")
 OWN_REFS_SEP = re.compile(r"\s*(?:[・･/／、,，&＆]|と|および|及び)\s*|\s+")
 OWN_REFS_WORDS = {"参考文献", "参考資料", "出典"}
+OWN_REFS_LINK = re.compile(r"<a\b", re.IGNORECASE)
 
 
 def references_label_words(text):
@@ -131,7 +132,11 @@ def has_own_references(content_html):
     for block in OWN_REFS_BLOCK.finditer(content_html or ""):
         words = references_label_words(plain_text(block.group(2)))
         if block.group(1).lower() == "p":
-            # 段落は「参考文献」「参考資料」を含むものだけ（「出典」だけの段落は図や表の出典の書き出しのこともある）
+            # 段落は「参考文献」「参考資料」を含むものだけ（「出典」だけの段落は図や表の出典の書き出しのこともある）。
+            # リンクのある段落は当てない（<p><a href="/download">参考資料</a></p> のような資料ダウンロードへの案内で、
+            # 参考文献の節ではない。当てると共通の文献リストが外れ、記事のどこにも参考文献が無くなる）
+            if OWN_REFS_LINK.search(block.group(2)):
+                continue
             words &= {"参考文献", "参考資料"}
         if words:
             return True
