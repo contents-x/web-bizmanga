@@ -802,6 +802,8 @@ function openManga(key) {
   // Library mode: push history so browser back closes manga。押した時点で積む（開いてから積むと、表紙の読み込み中に
   // 「戻る」を押したときにビズ書庫のページごと離れていた）。開いているとき・待っている間に押し直したとき（積んだ履歴が
   // まだ一番上＝history.state.manga）は積まない（二度押しで履歴を2つにしない）。直リンクでは積まない（SPEC §2.1）
+  // history.state は再読み込みしても残るが、読み込み時に外さない。再読み込みの前に積んだ履歴も同じページとして
+  // 扱われ、閉じてもページは読み込み直されない。外すと「戻る」が1回余分に要る（Chromium・WebKit・Firefox で確認。SPEC §9）
   if (!isDirectMode && !mangaModal.classList.contains('open') && !(history.state && history.state.manga)) {
     history.pushState({ manga: true }, '');
   }
