@@ -345,9 +345,6 @@
     }
   });
 
-  // グローバルに公開（他のスクリプトからも呼べるように）
-  window.openWorkDetail = openWorkDetail;
-
   // ===== データ初期化 =====
   // WP接続待ちプレースホルダ
   var heroLoadingEl = document.getElementById('bmHeroLoading');

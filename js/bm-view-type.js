@@ -15,7 +15,8 @@
  *   window.bmViewType.probeVerticalByImage(src)
  *     → Promise<boolean>（1枚だけロードして縦長か判定）
  *
- * 閾値を変更するときはこのファイルだけを触ること。
+ * 閾値を変更するときはこのファイルを触る。ただし js/works.js の probeCoverImages に、このファイルが読めなかったとき
+ * （window.bmViewType が無い）の予備として同じ判定（height/width > 1.8）があるので、そちらも合わせて直すこと。
  */
 (function() {
   // height/width > 1.8 を縦読みと判定（= width/height < 0.556）
