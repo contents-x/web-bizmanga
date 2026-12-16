@@ -92,6 +92,8 @@
     }
     if (wdSpec) {
       var spec = work.spec || {};
+      // ページ数の表示は gallery の長さから作らない: 埋め込みの gallery は5枚に絞ってあり、
+      // spec.pages はビルドが絞る前の実枚数で作っている（work_pages_label、BUGS #049/#050）
       var pagesV = esc(spec.pages || (work.pages ? work.pages + 'P' : '—'));
       var periodV = esc(spec.period || '—');
       wdSpec.innerHTML =
@@ -107,7 +109,10 @@
     // 「詳細を見る」→ 個別作品ページ
     if (wdLink) wdLink.href = '/works/' + encodeURIComponent(work.id);
 
-    var previewPages = Math.min(work.pages || 5, 5);
+    // gallery実枚数があればwork.pages(WP手入力)より優先する(BUGS #049/#050と同種。bm-hero.js・bm-works-page.jsと同じ)
+    // 手入力が実枚数より多いと、gallery に無いページを素材フォルダの連番URLから読みに行き壊れた画像が並ぶ
+    var galleryLenForPreview = (work.gallery && work.gallery.length) || 0;
+    var previewPages = Math.min(galleryLenForPreview > 0 ? galleryLenForPreview : (work.pages || 5), 5);
     wdTotalPages = previewPages;
     wdCurrentPage = 0;
 

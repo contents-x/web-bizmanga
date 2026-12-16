@@ -633,6 +633,8 @@ BizManga には**目的の異なる2種類の作品URL**が並列で存在する
 
 **`js/bm-work-modal.js`（静的ページ用の汎用モーダル）:**
 - 作品データは `<script type="application/json" id="bmWorksModalData">` からビルド時同梱で読む（カテゴリページはWP APIを読み込まないため。`build_category_works_json()` が生成、gallery は5枚まで）
+- プレビューの枚数（最大5枚）は gallery の枚数を優先し、gallery が無い作品だけ `work.pages`（無ければ5）を使う（トップの `bm-hero.js`・制作事例の `bm-works-page.js` と同じ式。BUGS #049/#050 と同種）。2026-12-16 までは `work.pages` だけで決めていたので、pages が gallery より多い作品では gallery に無いページを素材フォルダの連番 URL（`material/manga/{id}/04.webp` など）から読み、404 の壊れた画像がカルーセルに並ぶおそれがあった（今のビルドは `pages` も実枚数で作るので生成データでは起きないが、`window.BM_WORKS_DATA` で上書きしたときや手で作ったデータでは起きる）
+- ポップアップの「ページ数」の表示は埋め込みの `spec.pages` のまま（無ければ `pages`）。トップ・制作事例のように gallery の長さから作らない: 埋め込みの gallery は5枚に絞ってあるので、30ページの作品が「5P」になる。`spec.pages` はビルドが絞る**前**の実枚数で作っている（`work_pages_label()`、§5「WP 編集可能フィールド」）
 - `window.BM_WORKS_DATA` / `bm-data-ready` があればそれで上書き（API併用ページでも動く）
 - `.bm-works-card[data-work-id]` を自動 hydrate。カードは `<a href="/works/{id}">` のまま残し `preventDefault()` で抑止 → 内部リンクのクロール性・Cmd/Ctrl/中クリックの新規タブを維持
 - 縦読み/見開き判定は `window.bmViewType` に委譲（BUGS #012/#013 再発防止）
@@ -800,7 +802,7 @@ WordPress 側の保守などで止めたいときに、**`js/bm-wp-config.js` �
   - ⭐ `cx_pages`（手入力の総ページ数）と `cx_gallery`（実際の画像ID一覧、実枚数はカンマ区切りの要素数）は別フィールドでWP側は自動同期しない。**表示側は全経路で2026-08-19にgallery実枚数優先へ統一済み**（BUGS.md #049/#050）。とはいえ表記の正本はWPなので、ギャラリー画像を追加・削除したら `cx_pages` / `cx_spec_pages` も同じタイミングで更新する運用は継続する
     - `/biz-library`ビューア（`js/works.js`）: WP の作品データの登録（`toMangaEntry()`。`/library` と QR直リンクの `/manga/{id}` の両方）と赤ペン/ネーム（`/library` 由来・`/preproduction`〈`registerPreproductionItems()`〉）の登録で gallery優先。ホームの制作過程スライド（`js/bm-pre-production.js`）の `/preproduction` も gallery優先（2026-10 / Issue #84）。`openManga()` は登録済みのページ数を使う（2026-10-15 に補正を `toMangaEntry()` へ一本化。Issue #71）
     - 静的ビルドは `tools/bm_build.py` の `work_page_count()`（数）/ `work_pages_label()`（表示文字列「8P」）に一本化（2026-10-15、Issue #86）: gallery実枚数があればそれ、無ければWP手入力（`spec.pages` → `pages`）。使う箇所: 詳細ページのスペック表記・「この事例について」の「全Nページ」（`build-works.py`）、カテゴリページのモーダル用データ `pages` / `spec.pages`（gallery を5枚に絞る**前**の実枚数。`build_category_works_json`）、LP の CASE STUDY の「/ NP」と並び順（`build-lp-cases.py`）。それまでカテゴリページのデータとLP事例はWP手入力のままだった。ページ数を出す生成物を足すときもこの2関数を通す
-    - works一覧・ホームのプレビューモーダル（`js/bm-works-page.js` / `js/bm-hero.js` の `previewPages`）: gallery実枚数を優先し、無ければ`work.pages`にフォールバック
+    - works一覧・ホーム・事例カテゴリページのプレビューモーダル（`js/bm-works-page.js` / `js/bm-hero.js` / `js/bm-work-modal.js` の `previewPages`）: gallery実枚数を優先し、無ければ`work.pages`にフォールバック（カテゴリページの `bm-work-modal.js` は 2026-12-16 に揃えた。§2.0c）
     - 用途別LPのビズ書庫埋込（`js/bm-lp-library-embed.js` の「○P」表示）: gallery実枚数を優先し、無ければ`pages`（2026-10-15 Issue #85 で逆順だったのを統一）
 - `cx_sort_order` — 表示順（**数字が小さい＝先に表示**）
 - `cx_client_url` — ⭐ ビズ書庫最終ページCTA リンク先URL
@@ -1001,6 +1003,7 @@ WordPress 側の保守などで止めたいときに、**`js/bm-wp-config.js` �
 - **モーダル操作**: クリック / スワイプ（スマホ）/ 矢印キー（PC）
 - **縦読み判定**: `window.bmViewType` に一本化（WPの `view_type` が `vertical`/`vertical_only`、または1ページ目が `height/width > 1.8`）。**各JSで自前判定しないこと**（[BUGS.md](../BUGS.md) #012 / #013）
 - **画像での判定が届いたとき**: 同じ回のポップアップがまだ開いているときだけ縦読みに切り替える（開くたびに番号を振って比べる。`bm-hero.js`・`bm-work-modal.js`。確かめないと、閉じて別の作品を開いた後に前の作品の判定が届き、その作品が縦読みに変わる）
+- **プレビューの枚数**: 最大5枚。gallery の枚数を優先し、gallery が無い作品だけ `work.pages`（無ければ5）。トップ（`bm-hero.js`）・制作事例（`bm-works-page.js`）・事例カテゴリページ（`bm-work-modal.js`、§2.0c）の3つのJSで同じ式にする（手入力の pages で決めると gallery に無いページを読みに行き、壊れた画像が並ぶ。BUGS #049/#050）
 - **日本語固定表示**: モーダル内カテゴリ / メディア / UIテキストも日本語固定表示
 - **DOMは index.html と works.html に同一のものが2つ存在**する。動かすJSはページごとに別（index=[js/bm-hero.js](js/bm-hero.js) / works=[js/bm-works-page.js](js/bm-works-page.js)）。**モーダルの挙動を変えるときは必ず両方に反映する**
 
