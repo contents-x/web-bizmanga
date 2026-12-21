@@ -21,6 +21,20 @@ DEPENDENCIES = {
     # 手書きの作品データ（window.BM_FALLBACK_WORKS）は works.js と埋込ビューアの両方が使う
     "works.js": ["bm-wp-config.js", "bm-nav.js", "bm-fallback-works.js"], "bm-embed-viewer.js": ["bm-fallback-works.js"], "bm-works-page.js": ["bm-nav.js"], "bm-column-filter.js": ["bm-nav.js"],
 }
+# サイトのアイコン（SPEC §6.4）: 各ページの head に、この3行だけを置く（rel, href, type, sizes）
+ICON_LINKS = {
+    ("icon", "/favicon.ico", None, "48x48"),
+    ("icon", "/material/images/icon/bizmanga-icon.svg", "image/svg+xml", None),
+    ("apple-touch-icon", "/material/images/icon/bizmanga-icon-180.png", None, None),
+}
+# 転送だけのページと、埋め込み用（検索に出さない）のページはアイコンの行を持たない（ブラウザは /favicon.ico を読む）
+NO_ICON_PAGES = {"column/index.html", "embed-viewer.html"}
+
+
+def check_icons(rel, icons):
+    expected = set() if rel in NO_ICON_PAGES else ICON_LINKS
+    if len(icons) != len(expected) or set(icons) != expected:
+        raise ValueError(f"{rel}: the icon links in <head> must be exactly the 3 lines in SPEC §6.4, got {icons}")
 
 
 class Page(HTMLParser):
@@ -31,6 +45,7 @@ class Page(HTMLParser):
         self.inline = []
         self.active = None
         self.parts = []
+        self.icons = []
 
     def local(self, url):
         url = urlsplit(url)
@@ -56,6 +71,9 @@ class Page(HTMLParser):
                 self.parts = []
         if tag == "link" and attrs.get("rel") == "stylesheet":
             self.local(attrs.get("href", ""))
+        if tag == "link" and attrs.get("rel") in ("icon", "shortcut icon", "apple-touch-icon"):
+            self.local(attrs.get("href", ""))
+            self.icons.append((attrs.get("rel"), attrs.get("href"), attrs.get("type"), attrs.get("sizes")))
 
     def handle_data(self, data):
         if self.active:
@@ -103,6 +121,7 @@ def main():
             page.feed(path.read_text(encoding="utf-8"))
         except Exception as error:
             raise ValueError(f"{path.relative_to(ROOT)}: {error}") from error
+        check_icons(path.relative_to(ROOT).as_posix(), page.icons)
         inline.update(page.inline)
     with tempfile.TemporaryDirectory(prefix="bm-js-check-") as folder:
         for index, (code, kind) in enumerate(sorted(inline)):

@@ -887,6 +887,17 @@ WordPress 側の保守などで止めたいときに、**`js/bm-wp-config.js` �
 - `biz-library.html` だけは旧 `.footer`（`css/works.css` で装飾。QRダイレクトモードでは非表示 §2.1）
 - testimonials / testimonial-detail は、works.css 依存の `.footer`（このページでは装飾なし）／リンク無しで崩れていたため、1. のマークアップ（strength.html などと同一）に置き換えた
 
+
+### 6.4 サイトのアイコン（ファビコン・検索結果のアイコン）（2026-12-16）
+- 形: 漫画のコマ割り（オレンジの縦長のコマ・黒のコマ・オレンジのコマ）を四角いっぱいに描き、白い区切り線で分けたもの。色はロゴと同じオレンジ `#DB5D28` と黒。2026-12-16 に4案から選んだ。それまでは ContentsX のサイトに置いた 36px の画像（`https://contentsx.jp/material/images/logo/bizmanga-icon.png`）を読んでいた。この画像は Google が検索結果のアイコンにすすめる 48px 以上に足りず、別のサイトにあった（ContentsX 側の画像は消していない）
+- 全ページの `<head>` に次の3行を置く（ルートの29ページ、コラム・作品・作品カテゴリの生成ページ、`tools/templates/` の3つ）。ページを足すときも同じ3行を入れる。`tools/check-site.py` が、各ページの head のアイコンの行がこの3行だけであることと、画像のファイルがあることを確かめる（アイコンの行を持たないのは、`/column` への転送だけの `column/index.html` と埋め込み用の `embed-viewer.html`。どちらもブラウザが `/favicon.ico` を読む）
+  - `<link rel="icon" href="/favicon.ico" sizes="48x48">`: 16・32・48px を1つにまとめた ico。`sizes` は外さない（無いと、SVG に対応したブラウザでも ico を選ぶことがある）
+  - `<link rel="icon" type="image/svg+xml" href="/material/images/icon/bizmanga-icon.svg">`: 形の正本。64×64 の座標でコマ3つを描いている
+  - `<link rel="apple-touch-icon" href="/material/images/icon/bizmanga-icon-180.png">`: iPhone のホーム画面・共有用
+- 検索結果のアイコンは、Google が各ページの `<link rel="icon">` などから選ぶ（`manifest.json` は見ない）。差し替えが検索結果に出るのは、Google がトップページを読み直した後（数日〜数週間）
+- `manifest.json` のアイコンは 48px の PNG（`/material/images/icon/bizmanga-icon-48.png`、`purpose` は `any`）。スマホへのインストールはしないと決めた（2026-12-14）ので、大きい画像（144px 以上）は manifest に入れない（入れるとインストールの条件を満たすことがある）
+- 形を変えるときは、SVG を直してから PNG と ico を書き出し直す。32・48・180px は SVG の座標を32倍の大きさで描き、面積の平均で縮める。16px だけは、斜めの区切り線がにじまないよう1マスずつ並べ直している（上の8行は左から7列目、下の8行は6列目を白の区切り線にし、8行目を横の区切り線にする。黒のコマは1〜7行目）。ico の中の3枚は RGBA の PNG で入れる（ico の目次に書く色数 32bit とそろえる）
+
 ## 7. ホームページ特殊動作
 
 ### 7.1 追従CTA（`.bm-fab`）— 全ページ共通
@@ -1315,7 +1326,7 @@ ui-ux-pro-max の「Swiss Modernism 2.0」+「Newsletter/Content First」パタ�
 - トップ・FAQ の Organization の `logo` の寸法を実寸（1316x370。以前は 512x512）に
 - トップの WebSite の `potentialAction`（SearchAction `/column?q=`）を削除（サイト内検索は無い）
 - 比較ページ・コラムのテンプレートの Person の `image`（`contentsx.jp/material/images/leadership/*.webp`）を削除（404）
-- `manifest.json` のアイコンを実寸の1件（`36x36`。以前は同じ画像を 192x192・512x512 と申告）に。`purpose` は `any`（`maskable` は四隅を切って縮めるので 36px では見えなくなる）。192px・512px のアイコンが無いので、スマホの「アプリとしてインストール」の条件は満たさない（2026-12-14 にインストールは不要と決めた。検索結果のアイコンは各ページの `<link rel="icon">` を使い、manifest とは別。検索順位への影響は無い）
+- `manifest.json` のアイコンを実寸の1件（`36x36`。以前は同じ画像を 192x192・512x512 と申告）に。`purpose` は `any`（`maskable` は四隅を切って縮めるので 36px では見えなくなる）。その後、サイトのアイコンの差し替えで 48px の画像（`/material/images/icon/bizmanga-icon-48.png`）1件にした（§6.4）。192px・512px のアイコンが無いので、スマホの「アプリとしてインストール」の条件は満たさない（2026-12-14 にインストールは不要と決めた。検索結果のアイコンは各ページの `<link rel="icon">` を使い、manifest とは別。検索順位への影響は無い）
 - product-manga.html の画像11枚の `width`/`height` を実際の画像の寸法に（他ページから写した値のままで、読み込み中に画面がずれていた。表示の大きさは変わらない）
 
 ### 2026-04-20 SEO採点反映改善 第2弾（86→92→95+目標）
