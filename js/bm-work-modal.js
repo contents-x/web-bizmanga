@@ -67,9 +67,13 @@
   });
 
   // ===== モーダル本体 =====
+  // 開いた回ごとの番号。縦読みの判定（画像の読み込み待ち）が届いたときに、同じ回のポップアップがまだ開いているかを確かめる
+  var wdOpenSeq = 0;
+
   function open(workId) {
     var work = worksMap[workId];
     if (!work) return false;
+    var seq = ++wdOpenSeq;
     showLoader();
 
     var titleJa = work.title_ja || '';
@@ -88,6 +92,8 @@
     }
     if (wdSpec) {
       var spec = work.spec || {};
+      // ページ数の表示は gallery の長さから作らない: 埋め込みの gallery は5枚に絞ってあり、
+      // spec.pages はビルドが絞る前の実枚数で作っている（work_pages_label、BUGS #049/#050）
       var pagesV = esc(spec.pages || (work.pages ? work.pages + 'P' : '—'));
       var periodV = esc(spec.period || '—');
       wdSpec.innerHTML =
@@ -103,7 +109,10 @@
     // 「詳細を見る」→ 個別作品ページ
     if (wdLink) wdLink.href = '/works/' + encodeURIComponent(work.id);
 
-    var previewPages = Math.min(work.pages || 5, 5);
+    // gallery実枚数があればwork.pages(WP手入力)より優先する(BUGS #049/#050と同種。bm-hero.js・bm-works-page.jsと同じ)
+    // 手入力が実枚数より多いと、gallery に無いページを素材フォルダの連番URLから読みに行き壊れた画像が並ぶ
+    var galleryLenForPreview = (work.gallery && work.gallery.length) || 0;
+    var previewPages = Math.min(galleryLenForPreview > 0 ? galleryLenForPreview : (work.pages || 5), 5);
     wdTotalPages = previewPages;
     wdCurrentPage = 0;
 
@@ -173,7 +182,8 @@
           : 'https://contentsx.jp/material/manga/' + work.id + '/01.webp';
         if (window.bmViewType && window.bmViewType.probeVerticalByImage) {
           window.bmViewType.probeVerticalByImage(firstSrc).then(function(isV) {
-            if (isV) applyVerticalMode();
+            // 判定が届く前に閉じた・別の作品を開いたときは何もしない（後から開いた横読みの作品が縦読みに変わり、ドットと矢印が消えていた。2026-12-14）
+            if (isV && seq === wdOpenSeq && wdOverlay.classList.contains('active')) applyVerticalMode();
           });
         }
       }

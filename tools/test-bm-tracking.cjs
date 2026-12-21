@@ -127,6 +127,17 @@ test('FAQ and category logging retain existing form-note behavior', () => {
   h.event({target:{closest: s => s === '.bm-filter-btn, .filter-btn' ? {textContent:'採用 (3)'} : null}, isTrusted:true});
   assert.equal(h.data().faqClicked.length,1); assert.match(h.note(),/閲覧FAQ: 料金は？/); assert.match(h.note(),/関心カテゴリ: 採用/);
 });
+test('category logging drops the counts and the "all" button as the pages label them', () => {
+  const h=setup();
+  const click = btn => h.event({target:{closest: s => s === '.bm-filter-btn, .filter-btn' ? btn : null}, isTrusted:true});
+  click({textContent:'すべて（32）'});                          // works.html (bm-works-page.js)
+  click({textContent:'商品紹介（13）'});
+  click({dataset:{cat:'すべて'}, textContent:'すべて 32'});      // biz-library (works.js)
+  click({dataset:{cat:'採用'}, textContent:'採用 5'});
+  click({dataset:{cat:'商品紹介'}, textContent:'商品紹介 13'});
+  assert.deepEqual(h.data().categoryViewed, ['商品紹介', '採用']);
+  assert.match(h.note(), /関心カテゴリ: 商品紹介, 採用$/m);
+});
 test('numbered FAQ buttons log only the question text', () => {
   const h=setup(); h.faq(); h.baFaq(); h.baFaq();
   assert.deepEqual(h.data().faqClicked, ['料金は？', '企画段階から相談できますか？']);

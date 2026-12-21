@@ -154,10 +154,9 @@ a { text-decoration: none; color: inherit; transition: color 0.3s, opacity 0.3s;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  /* ロゴ横潰れ防止のため狭幅では間隔を詰める（お問い合わせ非表示は下部の
-     @media 768 ブロックで実施）。ロゴ高さも少し下げて 320px 端末でも収める */
-  .bm-header-inner { gap: 10px; padding: 0 14px; }
-  .bm-header-right { gap: 6px; }
+  /* 狭幅ではロゴ高さを少し下げて 320px 端末でも収める（お問い合わせ非表示は下部の @media 768 ブロックで実施）。
+     ここにあった .bm-header-inner / .bm-header-right の間隔の指定は、後ろの基本ルールと 1100px 以下のルールに上書きされて
+     効いていなかったので 2026-11-30 に削除（実際の値は gap 12px・padding 0 12px のまま。SPEC §6.1c） */
   .bm-header-inner .bm-logo-img { height: 33px; }
 }
 .bm-header.scrolled {
@@ -292,6 +291,7 @@ body:has(.bm-nav-dropdown:not(.bm-nav-dropdown-dismissed):is(.is-open, .is-mega-
 .bm-nav-dropdown:hover .bm-nav-dropdown-menu,
 .bm-nav-dropdown.is-open .bm-nav-dropdown-menu,
 .bm-nav-dropdown:focus-within .bm-nav-dropdown-menu {
+  max-height: min(80vh, calc(100vh - 88px)); /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
   max-height: min(80vh, calc(100dvh - 88px));
   overflow-y: auto;
   opacity: 1;
@@ -418,6 +418,7 @@ body:has(.bm-nav-dropdown:not(.bm-nav-dropdown-dismissed):is(.is-open, .is-mega-
               opacity 0.18s cubic-bezier(0.2, 0, 0, 1),
               padding 0.25s cubic-bezier(0.2, 0, 0, 1),
               transform 0.25s cubic-bezier(0.2, 0, 0, 1);
+  max-height: min(80vh, calc(100vh - 88px)); /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
   max-height: min(80vh, calc(100dvh - 88px));
   opacity: 1;
   pointer-events: auto;
@@ -1026,8 +1027,9 @@ body:has(.art-modal.is-open) .bm-fab { display: none !important; }
   position: relative;
   width: 100%;
   max-width: 100%;
+  height: 100vh; /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
   height: 100dvh;
-  height: 100dvh;
+  max-height: 100vh; /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
   max-height: 100dvh;
   overflow: hidden;
   background: #000 url('../material/images/strength/hp-material-1.webp') center center / cover no-repeat;
@@ -2714,7 +2716,7 @@ a.bm-news-thumb:hover .bm-news-thumb-crop { transform: scale(1.05); }
   grid-column: 1;
   grid-row: 1 / span 2;
   align-self: start;
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: system-ui, sans-serif;
   font-size: clamp(40px, 5.2vw, 72px);
   font-weight: 900;
   color: var(--bm-accent);
@@ -5447,7 +5449,7 @@ a.bm-news-thumb:hover .bm-news-thumb-crop { transform: scale(1.05); }
     max-height: none;
     overflow-y: visible;
     border-radius: 0;
-    min-height: 100dvh;
+    min-height: 100vh; /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
     min-height: 100dvh;
   }
   .work-detail-left { flex: none; max-width: 100%; }
@@ -5470,21 +5472,32 @@ a.bm-news-thumb:hover .bm-news-thumb-crop { transform: scale(1.05); }
      横読み(.wd-split が付かない)は従来どおり一体スクロール。 */
   .work-detail-overlay.wd-split {
     overflow: hidden;
+    height: 100vh; /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
     height: 100dvh;
   }
   .work-detail-overlay.wd-split .work-detail-content {
+    height: 100vh; /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
     height: 100dvh;
     min-height: 0;
+    max-height: 100vh; /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
     max-height: 100dvh;
     overflow: hidden;
   }
   /* 上ペイン: 漫画。--wd-split の比率で高さを取り、内部だけスクロール */
   .work-detail-overlay.wd-split .work-detail-left {
     flex: 0 0 auto;
-    height: calc(100dvh * var(--wd-split, 0.75));
+    height: calc(100vh * var(--wd-split, 0.75)); /* dvh 非対応のブラウザ用（dvh 版は下の @supports） */
     min-height: 0;
     overflow: hidden;
     transition: height 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  /* var() を含む宣言は「vh の行 → dvh の行」の2行の組では予備にならない。dvh を知らないブラウザでも
+     読み込み時は有効として扱われて後の行が勝ち、値を計算する時点で無効＝高さ auto に落ちる（SPEC §0.5b）。
+     dvh 版は @supports で対応ブラウザにだけ渡す */
+  @supports (height: 100dvh) {
+    .work-detail-overlay.wd-split .work-detail-left {
+      height: calc(100dvh * var(--wd-split, 0.75));
+    }
   }
   /* ドラッグ中は指に追従させる（トランジションが遅延に見えるため切る） */
   .work-detail-overlay.wd-split.wd-split-dragging .work-detail-left {
@@ -6075,7 +6088,6 @@ html[lang="ja"] p,
    bm-fuwa: 汎用「ふわふわスクロール」ユーティリティ
    - data-fuwa: スクロールで下から弾むように出現
    - data-fuwa-float: 出現後も上下にゆっくり浮遊
-   - data-fuwa-parallax="0.3": スクロール時にパララックス
    - body[data-fuwa-auto]: 自動モード（主要要素を一括 opt-in）
    bm-fuwa.js とセットで動作
    ============================================================ */
@@ -6109,8 +6121,7 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   [data-fuwa],
-  [data-fuwa-float],
-  [data-fuwa-parallax] {
+  [data-fuwa-float] {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

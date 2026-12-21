@@ -28,7 +28,7 @@ from bm_build import (
     fetch_json, output_batch, put_sitemap_block, remove_file, render_template,
     replace_block, require_records, script_json, write_text,
 )
-from bm_content import COLUMNS_API, column_modified_ymd, fetch_all_columns, make_slug
+from bm_content import COLUMNS_API, column_modified_ymd, fetch_all_columns, make_slug, normalize_brand_text
 from bm_html import _Sanitizer
 from bm_pricing import normalize_price_html, normalize_price_text, write_browser_script
 
@@ -59,32 +59,6 @@ def plain_text(value):
     """WP の入力欄の値を1行の文字列にする（タグを外し、保存時に &lt; などへ変わった文字を戻し、空白をまとめる）。
     先に1000字で切る（どの欄も検索結果に出るのは百数十字。極端に長い値で正規表現が遅くなりビルドが止まるのを防ぐ）"""
     return " ".join(html.unescape(re.sub(r"<[^>]+>", "", (value or "")[:1000])).split())
-
-
-def normalize_brand_text(text, *, prices=True):
-    """ブランド方針に沿ってWP由来テキストを正規化する（冪等）。
-    - AI混在比率表現（「人間7割×AI3割」「人間7割・AI3割」「ハイブリッド制作」等）→「独自の制作メソッド」
-      （方針: 比率系コピー禁止。memory feedback_no_ai_ratio_copy）
-      区切りは「×」「x」「X」のほか「・」も同じ扱い（Issue #86: 「・」の表記だけ素通りしていた）
-    - 旧料金コピー → 現行基本料金25,740円〜（税抜・原稿料別途）
-    WP本文がマスターのままでも、ビルド時に公開HTMLを方針準拠へ正規化する。
-    """
-    if not text:
-        return text
-    text = re.sub(r'「人間7割[×xX・]AI3割」のハイブリッド制作体制', '独自の制作メソッド', text)
-    text = re.sub(r'「人間7割[×xX・]AI3割」のハイブリッド制作', '独自の制作メソッド', text)
-    text = re.sub(r'「人間7割[×xX・]AI3割」のハイブリッド', '独自の制作メソッド', text)
-    text = re.sub(r'「人間7割[×xX・]AI3割」の体制', '独自の制作メソッド', text)
-    text = re.sub(r'「人間7割[×xX・]AI3割」', '独自の制作メソッド', text)
-    text = re.sub(r'人間7割[×xX・]AI3割のハイブリッド制作体制', '独自の制作メソッド', text)
-    text = re.sub(r'人間7割[×xX・]AI3割のハイブリッド制作', '独自の制作メソッド', text)
-    text = re.sub(r'人間7割[×xX・]AI3割のハイブリッド', '独自の制作メソッド', text)
-    text = re.sub(r'人間7割[×xX・]AI3割の体制', '独自の制作メソッド', text)
-    text = re.sub(r'人間7割[×xX・]AI3割', '独自の制作メソッド', text)
-    text = re.sub(r'7割人間・3割AI', '独自の制作メソッド', text)
-    text = re.sub(r'人の手7割[×xX・]AI3割のハイブリッド制作', '独自の制作メソッド', text)
-    text = re.sub(r'人の手7割[×xX・]AI3割', '独自の制作メソッド', text)
-    return normalize_price_text(text) if prices else text
 
 
 def sanitize_content_html(raw):
@@ -118,6 +92,56 @@ def estimate_readtime(text):
 
 
 H2_PATTERN = re.compile(r"<h2(\s[^>]*)?>(.*?)</h2>", re.DOTALL | re.IGNORECASE)
+
+# テンプレートの共通の「本記事の参考文献・出典」（<aside class="bm-col-static-refs">）と、本文がすでに持つ参考文献の節。
+# 本文に参考文献の見出し（h2〜h4。または「参考文献」「参考資料」だけのリンクの無い段落）がある記事では共通の節の見出しと文献リストを外す
+# （数値の但し書きは残す。keep_only_refs_note）
+# （以前は全記事に付け、本文の節と2つ並んでいた。2026-11-30 時点で real-estate-manga-ad・manga-production-cost）。
+# 見出しは文字の全体で見る（下の OWN_REFS_*）
+REFS_ASIDE = re.compile(r'[ \t]*<aside class="bm-col-static-refs"[^>]*>.*?</aside>[ \t]*\n?', re.DOTALL)
+# 見出しの文字（タグを外し、文字参照を戻し、空白をまとめたもの）の全体が「参考文献」「参考資料」「出典」か、その組み合わせ
+# （「参考文献・出典」「出典／参考資料」「参考文献と出典」など3語まで）のときだけ当てる。前後の記号・かっこ（■【】：など）、
+# 先頭の番号（「1.」「（3）」）、前の「本記事の」「主な」、後の「一覧」は許す。以前は一部だけで見ていたので
+# 「営業の参考資料の作り方」のような普通の見出しでも外し、[^<]* で見ていたので <h2><strong>参考文献</strong></h2> を取りこぼした。
+# 中身が500字を超える見出し・段落は見ない（参考文献の見出しではない。長い段落を何度も読み直さないため）
+OWN_REFS_BLOCK = re.compile(r"<(h[2-4]|p)\b[^>]*>(.{0,500}?)</\1\s*>", re.DOTALL | re.IGNORECASE)
+OWN_REFS_EDGE = " ■□◆◇●○◎▼▽▶▷►★☆※・#＃―─—【】［］[]「」『』〔〕（）()〈〉《》＜＞:："
+OWN_REFS_NUMBER = re.compile(r"\d{1,2}[.．、)）]?")
+OWN_REFS_LEAD = re.compile(r"(?:本記事|この記事|当記事|本稿)の|主な|主要")
+OWN_REFS_SEP = re.compile(r"\s*(?:[・･/／、,，&＆]|と|および|及び)\s*|\s+")
+OWN_REFS_WORDS = {"参考文献", "参考資料", "出典"}
+# 飛び先の目印だけの <a id="..."></a> はリンクではない（href のある <a> だけを見る）
+OWN_REFS_LINK = re.compile(r"<a\b[^>]*\shref\s*=", re.IGNORECASE)
+
+
+def references_label_words(text):
+    """見出しの文字の全体が参考文献の見出しなら、使われている語（「参考文献」「参考資料」「出典」）を返す。違えば空の集合"""
+    label = text.strip(OWN_REFS_EDGE)
+    number = OWN_REFS_NUMBER.match(label)
+    if number:
+        label = label[number.end():].strip(OWN_REFS_EDGE)
+    lead = OWN_REFS_LEAD.match(label)
+    if lead:
+        label = label[lead.end():].strip(OWN_REFS_EDGE)
+    if label.endswith("一覧"):
+        label = label[:-2].strip(OWN_REFS_EDGE)
+    words = OWN_REFS_SEP.split(label)
+    return set(words) if len(words) <= 3 and set(words) <= OWN_REFS_WORDS else set()
+
+
+def has_own_references(content_html):
+    for block in OWN_REFS_BLOCK.finditer(content_html or ""):
+        words = references_label_words(plain_text(block.group(2)))
+        if block.group(1).lower() == "p":
+            # 段落は「参考文献」「参考資料」を含むものだけ（「出典」だけの段落は図や表の出典の書き出しのこともある）。
+            # リンクのある段落は当てない（<p><a href="/download">参考資料</a></p> のような資料ダウンロードへの案内で、
+            # 参考文献の節ではない。当てると共通の文献リストが外れ、記事のどこにも参考文献が無くなる）
+            if OWN_REFS_LINK.search(block.group(2)):
+                continue
+            words &= {"参考文献", "参考資料"}
+        if words:
+            return True
+    return False
 H2_ID_ATTR = re.compile(r'\bid\s*=\s*"([^"]+)"', re.IGNORECASE)
 
 
@@ -248,7 +272,7 @@ def update_column_html(columns):
         "featured": {
             "slug": make_slug(featured),
             "title": normalize_price_text(featured.get("title_ja", "")),
-            "excerpt": normalize_price_text(featured.get("excerpt_ja", "")),
+            "excerpt": normalize_brand_text(featured.get("excerpt_ja", "")),
             "thumbnail": featured.get("thumbnail") or f"{SITE}/material/images/og/og-index.webp",
             # 一覧のカード（build_card）と同じく分類なしは「その他」。食い違うと「その他」の絞り込みで特集が消える
             "category": featured.get("category") or "その他",
@@ -290,10 +314,39 @@ def update_column_html(columns):
     print(f"Updated {p}")
 
 
+# 共通の参考文献の見出しと文献の項目（テンプレートでは1行に1つ）。数値の但し書き（REFS_NOTE_MARK を含む最後の項目）は含めない
+REFS_NOTE_MARK = "自社実績調査"
+REFS_COMMON_LINES = re.compile(
+    r'^[ \t]*(?:<h2 class="bm-col-static-refs-title">.*</h2>|<li>(?:(?!' + REFS_NOTE_MARK + r').)*</li>)[ \t]*\n',
+    re.MULTILINE)
+
+
+def keep_only_refs_note(page):
+    """本文に参考文献の節がある記事: 共通の参考文献の見出しと文献は外し、数値の但し書きだけを同じ枠に残す。
+
+    但し書き（記事中の数値は自社実績調査に基づく）は本文の参考文献に無い内容なので消さない。
+    class はテンプレートのまま使う（CSS は変えない）。但し書きだけを残せない形のときは、黙って消さずに止める。
+    """
+    found = REFS_ASIDE.search(page)
+    if not found:
+        raise ValueError("column-detail.html.tpl: the common references <aside> was not found")
+    aside = REFS_COMMON_LINES.sub("", found[0])
+    if len(re.findall(r"<li\b", aside)) != 1 or REFS_NOTE_MARK not in aside or "<h2" in aside:
+        raise ValueError("column-detail.html.tpl: could not keep only the numbers note in the common references <aside>")
+    aside = aside.replace('aria-label="参考文献"', 'aria-label="本記事の数値について"', 1)
+    return page[:found.start()] + aside + page[found.end():]
+
+
 def build_detail_page(col, detail_data, template):
     slug = make_slug(col)
     title_ja = normalize_price_text(col.get("title_ja") or slug)
     thumb = col.get("thumbnail") or f"{SITE}/material/images/og/og-index.webp"
+    # og:image:width/height は、サイト共通の OG 画像（1200x630）を使うときだけ出す。WP のアイキャッチ（2026-11-30 時点で
+    # 全50本が 1024x569〜576）にも 1200x630 と申告していた。寸法を出さなければ SNS 側が実寸を読む（制作事例と同じ。build-works.py）。
+    # 構造化データの ImageObject には寸法を書かない（画像ごとに違い、テンプレートでは分からないため）
+    og_image_size = "" if col.get("thumbnail") else (
+        '  <meta property="og:image:width" content="1200">\n'
+        '  <meta property="og:image:height" content="630">\n')
     category = col.get("category") or ""
     date = col.get("date") or ""
     date_ymd = col.get("date_ymd") or ""
@@ -335,6 +388,7 @@ def build_detail_page(col, detail_data, template):
         "{{seo_title}}": esc(seo_title),
         "{{description}}": esc(description),
         "{{thumbnail}}": esc(thumb),
+        "{{og_image_size}}": og_image_size,
         "{{category}}": esc(category),
         "{{category_html}}": cat_html,
         "{{date}}": esc(date),
@@ -346,7 +400,10 @@ def build_detail_page(col, detail_data, template):
         "{{content_html}}": content_with_ids,
     }
 
-    return render_template(template, replacements)
+    page = render_template(template, replacements)
+    if has_own_references(content):
+        page = keep_only_refs_note(page)
+    return page
 
 
 def _fetch_detail_safe(column):
