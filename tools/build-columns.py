@@ -26,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from bm_build import API_BASE, SITE_URL
 from bm_build import (
     fetch_json, output_batch, put_sitemap_block, remove_file, render_template,
-    replace_block, require_records, script_json, write_text,
+    replace_block, require_records, safe_ymd, script_json, write_text,
 )
 from bm_content import COLUMNS_API, column_modified_ymd, fetch_all_columns, make_slug, normalize_brand_text
 from bm_html import _Sanitizer
@@ -349,7 +349,7 @@ def build_detail_page(col, detail_data, template):
         '  <meta property="og:image:height" content="630">\n')
     category = col.get("category") or ""
     date = col.get("date") or ""
-    date_ymd = col.get("date_ymd") or ""
+    date_ymd = safe_ymd(col.get("date_ymd"))
     # 更新日の決め方は sitemap・RSS と共通（「今日」や公開日より前の WP 更新日は使わない）
     modified_ymd = column_modified_ymd(col)
     excerpt = normalize_brand_text(col.get("excerpt_ja") or "")

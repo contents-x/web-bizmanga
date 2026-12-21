@@ -31,7 +31,7 @@ import sys
 from bm_build import API_BASE, SITE_URL
 from bm_build import (
     bizmanga_works, fetch_json as _fetch_json, output_batch, put_sitemap_block, remove_file, shows_on_bizmanga,
-    render_template, replace_block, script_json, work_page_count, work_pages_label, write_text,
+    render_template, replace_block, safe_ymd, script_json, work_page_count, work_pages_label, write_text,
 )
 
 API = API_BASE + '/works'
@@ -756,7 +756,7 @@ def generate_category_pages(works):
             "{{url}}": f"{SITE}/works/category/{slug}",
             # ビルド日ではなく所属作品の実更新日の最大値を使う（毎日変わる嘘の更新日を防ぐ。
             # APIにmodified_ymdが無い間は従来通りビルド日にフォールバック） 2026-06-12
-            "{{last_modified}}": (max((w.get("modified_ymd") or "" for w in matched), default="") or date.today().isoformat()) + "T03:00:00+09:00",
+            "{{last_modified}}": (max((safe_ymd(w.get("modified_ymd")) for w in matched), default="") or date.today().isoformat()) + "T03:00:00+09:00",
         }
         out = render_template(template, replacements)
         write_text(CATEGORY_DIR / f"{slug}.html", out)
@@ -799,7 +799,7 @@ def update_sitemap(works):
     for w in works:
         # lastmod はWP側の実更新日のみ使う。ビルド日を書くと「全記事毎日更新」という
         # 嘘のシグナルになり、Googleがsitemapのlastmodを信用しなくなる(2026-06-12)
-        modified = w.get("modified_ymd") or ""
+        modified = safe_ymd(w.get("modified_ymd"))
         lastmod_line = f"    <lastmod>{modified}</lastmod>\n" if modified else ""
         entries.append(
             "  <url>\n"
@@ -823,7 +823,7 @@ def update_sitemap(works):
         if not matched:
             continue
         # カテゴリページの lastmod = 所属作品の実更新日の最大値（無ければ省略）
-        cat_modified = max((w.get("modified_ymd") or "" for w in matched), default="")
+        cat_modified = max((safe_ymd(w.get("modified_ymd")) for w in matched), default="")
         cat_lastmod_line = f"    <lastmod>{cat_modified}</lastmod>\n" if cat_modified else ""
         cat_entries.append(
             "  <url>\n"

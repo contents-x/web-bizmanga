@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 import re
 import sys
 
-from bm_build import API_BASE, safe_slug
+from bm_build import API_BASE, safe_slug, safe_ymd
 from bm_pricing import normalize_price_text
 
 # The column pages and the RSS feed must list the same articles.
@@ -99,8 +99,8 @@ def column_modified_ymd(column, today=None):
       - 今日（WP 側で全記事の更新日が一括で「今日」になることがあるため。翌日のビルドで反映される）。
         「今日」は日本時間で数える（GitHub のランナーは UTC で、03:00 JST のビルドでは前日扱いがずれるため）
     """
-    published = column.get("date_ymd") or ""
-    modified = column.get("modified_ymd") or ""
+    published = safe_ymd(column.get("date_ymd"))
+    modified = safe_ymd(column.get("modified_ymd"))
     today = today or datetime.now(timezone(timedelta(hours=9))).date().isoformat()
     if modified and modified != today and modified >= published:
         return modified
