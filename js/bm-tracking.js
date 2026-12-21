@@ -93,7 +93,11 @@
     if (!btn) return;
     var t = getTracking();
     if (!Array.isArray(t.categoryViewed)) t.categoryViewed = [];
-    var cat = btn.textContent.trim().replace(/\(\d+\)/, '').trim();
+    // カテゴリ名は data-cat（ビズ書庫）を優先し、無ければ表示から末尾の件数を外す。制作事例（works.html）の表示は「商品紹介（13）」
+    // （全角のかっこ）、ビズ書庫は「商品紹介 13」。以前は半角の (13) しか外さず、件数付きのまま・「すべて」も除けずに記録して、
+    // 問い合わせの本文に「関心カテゴリ: すべて（32）, 商品紹介（13）」と送っていた（2026-11-30）
+    var cat = ((btn.dataset && btn.dataset.cat) ||
+      btn.textContent.trim().replace(/\s*(?:[（(]\d+[）)]|\s\d+)$/, '')).trim();
     if (cat && cat !== 'すべて' && t.categoryViewed.indexOf(cat) === -1) {
       t.categoryViewed.push(cat);
       saveTracking(t);

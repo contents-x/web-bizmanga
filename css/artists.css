@@ -649,6 +649,7 @@
 .art-modal__panel {
   position: relative;
   width: min(1080px, 100%);
+  max-height: calc(100vh - 2 * clamp(12px, 3vw, 40px)); /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
   max-height: calc(100dvh - 2 * clamp(12px, 3vw, 40px));
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;

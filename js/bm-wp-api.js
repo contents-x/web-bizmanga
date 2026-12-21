@@ -269,8 +269,10 @@
     displayData.forEach(function(item) {
       var card = document.createElement('a');
       card.className = 'bm-column-card';
-      var slug = item.slug || String(item.id);
-      if (!slug.match(/^[a-z0-9-]+$/)) slug = 'column-detail?id=' + encodeURIComponent(item.id);
+      var slug = item.slug || '';
+      /* slug の無い記事は column-detail?id= へ（ビルドは column-{id}.html を作るが、/column/{id} ではない）。
+         ビルドが /column/{slug} を作る条件（tools/bm_build.py の safe_slug）と同じ判定。関連記事〈bm-column-detail.js〉も同じ */
+      if (!slug.match(/^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$)[a-z0-9][a-z0-9_-]*$/)) slug = 'column-detail?id=' + encodeURIComponent(item.id);
       else slug = 'column/' + slug;
       card.href = slug;
 

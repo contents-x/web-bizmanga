@@ -5,6 +5,7 @@
 
 .bm-cat-page {
   padding: 24px 0 80px;
+  min-height: calc(100vh - 60px); /* dvh 非対応のブラウザ用（次の行が対応ブラウザで勝つ） */
   min-height: calc(100dvh - 60px);
 }
 
