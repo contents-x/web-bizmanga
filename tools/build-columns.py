@@ -110,7 +110,8 @@ OWN_REFS_NUMBER = re.compile(r"\d{1,2}[.．、)）]?")
 OWN_REFS_LEAD = re.compile(r"(?:本記事|この記事|当記事|本稿)の|主な|主要")
 OWN_REFS_SEP = re.compile(r"\s*(?:[・･/／、,，&＆]|と|および|及び)\s*|\s+")
 OWN_REFS_WORDS = {"参考文献", "参考資料", "出典"}
-OWN_REFS_LINK = re.compile(r"<a\b", re.IGNORECASE)
+# 飛び先の目印だけの <a id="..."></a> はリンクではない（href のある <a> だけを見る）
+OWN_REFS_LINK = re.compile(r"<a\b[^>]*\shref\s*=", re.IGNORECASE)
 
 
 def references_label_words(text):
