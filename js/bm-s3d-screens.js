@@ -209,7 +209,6 @@
     );
     var labels = Array.prototype.slice.call(document.querySelectorAll('.s3d-label'));
     var heading = document.getElementById('s3dHeading');
-    var scrollHint = document.getElementById('s3dScrollHint');
     var cta = document.getElementById('s3dCta');
 
     // Revert animation transforms/triggers when the layout crosses the tablet boundary.
@@ -255,7 +254,6 @@
         start: 'top 80%',
         once: true,
         onEnter: function() {
-          if (scrollHint) scrollHint.classList.add('is-hidden');
           tl.play();
         }
       });

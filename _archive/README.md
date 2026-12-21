@@ -6,7 +6,7 @@
 
 | 退避内容 | 理由 |
 |---|---|
-| hp-material-alternatives/ | strength.html で hp-material-1.webp は使用中、2〜6は強みページの代替デザイン案の可能性があり保持。 |
+| hp-material-alternatives/ | hp-material-1.webp はトップのヒーロー背景（css/bizmanga.css の `.bm-hero`。material/images/strength/ にある）で使用中、2〜6は強みページの代替デザイン案の可能性があり保持。 |
 
 ## 復活方法
 

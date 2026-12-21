@@ -1,25 +1,21 @@
 /**
- * BizManga LP — ビズ書庫 / 制作事例 埋込モジュール
- * 用途別LPページに、ビズ書庫のグリッドや制作事例カードをカテゴリ絞込みで埋め込む。
+ * BizManga LP — ビズ書庫 埋込モジュール
+ * 用途別LPページに、ビズ書庫のグリッドをカテゴリ絞込みで埋め込む。
  *
- * 使い方A（ビズ書庫グリッド：表紙のみ・クリックで全画面ビューア）:
+ * 使い方（ビズ書庫グリッド：表紙のみ・クリックで全画面ビューア）:
  *   <section data-bm-lp-library data-category="紹介">
  *     <div data-bm-lp-library-grid></div>
  *   </section>
  *
- * 使い方B（制作事例カード：サムネ＋カテゴリタグ＋タイトル＋説明）:
- *   <section data-bm-lp-cases data-category="紹介" data-limit="3">
- *     <div data-bm-lp-cases-grid></div>
- *   </section>
- *
  * data-category: 絞り込みカテゴリ（必須）
- * data-limit: 表示件数の上限（任意、デフォルト無制限）
+ *
+ * LP の制作事例カードは tools/build-lp-cases.py が静的に生成する（.lpv2-case）。以前ここにあった
+ * 「制作事例カード」の埋込（data-bm-lp-cases・.pm-case-*）は、どのページにも置き場が無く、CSS も無いので削除した（2026-11-30）
  */
 (function() {
   'use strict';
 
   var LIBRARY_API = 'https://cms.contentsx.jp/wp-json/contentsx/v1/library';
-  var WORKS_API = 'https://cms.contentsx.jp/wp-json/contentsx/v1/works?site=bizmanga';
   var BIZLIBRARY_BASE = '/biz-library?manga=';
 
   // LP のカテゴリに対応する旧カテゴリ名のマッピング（build-lp-cases.py と統一）
@@ -50,7 +46,6 @@
 
   // 同一APIへの fetch を1回にまとめる簡易キャッシュ
   var cachedLibraryPromise = null;
-  var cachedWorksPromise = null;
 
   function clearChildren(el) {
     while (el.firstChild) el.removeChild(el.firstChild);
@@ -78,14 +73,7 @@
     return cachedLibraryPromise;
   }
 
-  function fetchWorks() {
-    if (!cachedWorksPromise) {
-      cachedWorksPromise = fetch(WORKS_API).then(function(r) { return r.json(); });
-    }
-    return cachedWorksPromise;
-  }
-
-  // ===== Mode A: ビズ書庫グリッド =====
+  // ===== ビズ書庫グリッド =====
   function initLibraryGrid() {
     document.querySelectorAll('[data-bm-lp-library]').forEach(function(section) {
       var category = section.getAttribute('data-category');
@@ -168,134 +156,8 @@
     });
   }
 
-  // ===== Mode B: 制作事例カード =====
-  function initCases() {
-    document.querySelectorAll('[data-bm-lp-cases]').forEach(function(section) {
-      var category = section.getAttribute('data-category');
-      var limit = parseInt(section.getAttribute('data-limit') || '0', 10);
-      var grid = section.querySelector('[data-bm-lp-cases-grid]');
-      if (!category || !grid) return;
-      loadCases(grid, category, limit);
-    });
-  }
-
-  function loadCases(grid, category, limit) {
-    clearChildren(grid);
-    var loading = document.createElement('p');
-    loading.className = 'bm-lp-lib-loading';
-    loading.textContent = '読み込み中…';
-    grid.appendChild(loading);
-
-    // /works エンドポイントは cx_comment / cx_pages 等が取得できる
-    // 失敗時は /library にフォールバック
-    fetchWorks()
-      .then(function(works) {
-        if (!Array.isArray(works) || works.length === 0) {
-          throw new Error('empty works');
-        }
-        return works;
-      })
-      .catch(function() {
-        return fetchLibrary();
-      })
-      .then(function(works) {
-        if (!Array.isArray(works) || works.length === 0) {
-          renderMessage(grid, '事例データが取得できませんでした。', '制作事例一覧を見る', '/works');
-          return;
-        }
-        var filtered = works.filter(function(w) { return workMatchesCategory(w, category); });
-        if (filtered.length === 0) {
-          renderMessage(grid, 'このカテゴリの事例はまだ登録されていません。', '制作事例一覧を見る', '/works');
-          return;
-        }
-        if (limit > 0) filtered = filtered.slice(0, limit);
-        renderCases(grid, filtered);
-      })
-      .catch(function(err) {
-        console.warn('[bm-lp-library-embed] cases fetch error', err);
-        renderMessage(grid, '事例の読み込みに失敗しました。', '制作事例一覧を見る', '/works');
-      });
-  }
-
-  function renderCases(grid, works) {
-    clearChildren(grid);
-    works.forEach(function(w, index) {
-      var slug = w.slug || w.id;
-      var card = document.createElement('a');
-      card.className = 'pm-case-item' + (index % 2 === 1 ? ' pm-case-item--alt' : '');
-      // 静的個別ページがある前提で /works/{slug} へ。なければ作品ビューア起動でも良い
-      card.href = '/biz-library?manga=' + w.id;
-      card.setAttribute('aria-label', (w.title_ja || '事例') + 'を読む');
-
-      // 表紙（左カラム）
-      var coverWrap = document.createElement('div');
-      coverWrap.className = 'pm-case-cover';
-      if (w.thumbnail) {
-        var img = document.createElement('img');
-        img.src = w.thumbnail;
-        img.alt = w.title_ja || '';
-        img.loading = 'lazy';
-        img.decoding = 'async';
-        img.width = 400;
-        img.height = 565;
-        coverWrap.appendChild(img);
-      } else {
-        var ph = document.createElement('div');
-        ph.className = 'pm-case-placeholder';
-        var phSpan = document.createElement('span');
-        phSpan.textContent = '素材準備中';
-        ph.appendChild(phSpan);
-        coverWrap.appendChild(ph);
-      }
-      card.appendChild(coverWrap);
-
-      // 本文（右カラム）
-      var body = document.createElement('div');
-      body.className = 'pm-case-body';
-
-      if (w.category) {
-        var cat = document.createElement('span');
-        cat.className = 'pm-case-cat';
-        cat.textContent = w.category;
-        body.appendChild(cat);
-      }
-
-      var title = document.createElement('h3');
-      title.className = 'pm-case-title';
-      title.textContent = w.title_ja || '無題';
-      body.appendChild(title);
-
-      // 説明文：point（制作意図）優先、なければ comment（顧客の声）
-      var description = w.point || w.comment || '';
-      if (description) {
-        var desc = document.createElement('p');
-        desc.className = 'pm-case-desc';
-        if (description.length > 130) description = description.slice(0, 129) + '…';
-        desc.textContent = description;
-        body.appendChild(desc);
-      }
-
-      // 用途タグ（media配列）
-      if (Array.isArray(w.media) && w.media.length > 0) {
-        var tags = document.createElement('div');
-        tags.className = 'pm-case-tags';
-        w.media.forEach(function(m) {
-          var pill = document.createElement('span');
-          pill.className = 'pm-case-tag';
-          pill.textContent = m;
-          tags.appendChild(pill);
-        });
-        body.appendChild(tags);
-      }
-
-      card.appendChild(body);
-      grid.appendChild(card);
-    });
-  }
-
   function init() {
     initLibraryGrid();
-    initCases();
   }
 
   if (document.readyState === 'loading') {

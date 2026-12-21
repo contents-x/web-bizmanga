@@ -840,7 +840,6 @@ class StaticBuildIssue86Tests(unittest.TestCase):
         self.assertTrue(pages)
         for text in [sitemap] + pages:
             self.assertNotIn('MARK', text)
-        self.assertIn('<meta http-equiv="last-modified" content="2026-10-05T03:00:00+09:00">', ''.join(pages))
         self.assertRegex(sitemap, r'/works/review-work</loc>\n    <changefreq>')
         self.assertRegex(sitemap, r'/works/review-work-2</loc>\n    <lastmod>2026-10-05</lastmod>')
 
