@@ -34,7 +34,7 @@
   <script>
     (function() {
       var path = location.pathname;
-      // /column/{名前} が404の場合（まだ静的ページが無い新しい記事）、WP APIからIDを探して動的ページにリダイレクト
+      // /column/{名前} が404の場合（まだ静的ページが無い新しい記事）、WP APIから記事を探して動的ページにリダイレクト
       // 名前の形はビルドの safe_slug（tools/bm_build.py）と同じ。予約名（con 等）は静的ページが作られないので除かずに救う。
       // slug が条件に合わない記事は、ビルドもリンクも column-{id}（tools/bm_content.py の make_slug）なので、番号でも探す
       // （/column/{id} は以前のホームのカードのリンク）。slug が同じ記事を先に探し、無ければ番号の記事へ送る
@@ -43,25 +43,37 @@
         var slug = m[1];
         var idMatch = slug.match(/^(?:column-)?(\d+)$/);
         var wantId = idMatch ? idMatch[1] : null;
-        var foundId = null;
+        var byId = null;
         // 一覧は1ページ100件まで（WP 側の上限）。全件を見るまでページを進める（念のため20ページ＝2000件で打ち切る）
         var api = 'https://cms.contentsx.jp/wp-json/contentsx/v1/columns?site=bizmanga&per_page=100&page=';
         var PER_PAGE = 100, MAX_PAGES = 20;
-        var go = function(id) { location.replace('/column-detail?id=' + encodeURIComponent(id)); };
+        var go = function(c) {
+          // 番号で見つけた記事に、ビルドが静的ページの名前に使う slug（bm-wp-api.js・bm-column-detail.js と同じ判定）が
+          // あれば、その静的ページへ（slug を後から直した記事の column-{id}・以前の /column/{id}）。まだ無ければ、そこで
+          // もう一度この案内が slug で見つけて column-detail?id= へ送る
+          var s = c.slug || '';
+          if (s !== slug && /^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$)[a-z0-9][a-z0-9_-]*$/.test(s)) {
+            location.replace('/column/' + s);
+            return;
+          }
+          location.replace('/column-detail?id=' + encodeURIComponent(c.id));
+        };
+        // 途中のページが読めなくても、番号で見つけた記事があればそこへ送る
+        var finish = function() { if (byId) go(byId); };
         var load = function(page) {
           fetch(api + page)
             .then(function(r) { return r.json(); })
             .then(function(data) {
-              if (!Array.isArray(data)) return;
+              if (!Array.isArray(data)) { finish(); return; }
               for (var i = 0; i < data.length; i++) {
                 var c = data[i];
-                if (c.slug === slug) { go(c.id); return; }
-                if (wantId && foundId === null && String(c.id) === wantId) foundId = c.id;
+                if (c.slug === slug) { go(c); return; }
+                if (wantId && !byId && String(c.id) === wantId) byId = c;
               }
               if (data.length === PER_PAGE && page < MAX_PAGES) { load(page + 1); return; }
-              if (foundId !== null) go(foundId);
+              finish();
             })
-            .catch(function() {});
+            .catch(finish);
         };
         load(1);
       }

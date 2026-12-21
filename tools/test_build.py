@@ -76,6 +76,8 @@ class BuildTests(unittest.TestCase):
         rescue_path = re.compile(rescue_path[1].replace('\\/', '/'))
         self.assertIn("slug.match(/^(?:column-)?(\\d+)$/)", rescue, '404.html: column-{id} must be rescued by id')
         self.assertIn('per_page=100&page=', rescue, '404.html: the rescue must page through every column')
+        self.assertEqual(rescue.count(js_rule + '.test(s)'), 1, '404.html: an article found by id goes to its static page')
+        self.assertIn('.catch(finish)', rescue, '404.html: a failed later page must not drop an article found by id')
         samples = ('manga-guide', 'manga_guide', 'a', '0abc', 'column-113', '-x', '_x', 'Manga', 'con', 'nul',
                    'com1', 'lpt9', 'com10', 'console', '%e3%81%82', '', 'a/b', '../x', 'with space')
         for slug in samples:
