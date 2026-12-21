@@ -50,7 +50,7 @@
   }, { passive: true });
 
   // ===== セクション可視化トラッキング =====
-  var sections = document.querySelectorAll('section[id], .bm-about, .bm-whatis, .bm-news, .bm-gallery, .bm-testimonials, .bm-pre-section, .bm-faq-page, .bm-pricing-section');
+  var sections = document.querySelectorAll('section[id], .bm-about, .bm-whatis, .bm-news, .bm-gallery, .bm-testimonials, .bm-pre-section');
   if (sections.length > 0 && 'IntersectionObserver' in window) {
     var viewedKey = 'viewed_' + currentPage;
     var observer = new IntersectionObserver(function(entries) {

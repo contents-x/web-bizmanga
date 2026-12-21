@@ -30,30 +30,10 @@
       else pendingStarter = fn;
     }
 
-    // ============ 手動操作UI: 矢印ボタン + 操作ガイド ============
-    var CHEVRON = {
-      left:  'M15 18l-6-6 6-6', right: 'M9 18l6-6-6-6',
-      up:    'M6 15l6-6 6 6',   down:  'M6 9l6 6 6-6'
-    };
+    // ============ 手動操作UI: 横読みの左右タップゾーン ============
+    // （縦読みの上下の矢印ボタンは撤去済み〈SPEC §7.1.4〉で、作る関数 makeNav だけ残っていたので消した。2026-11-30）
+    var CHEVRON = { left: 'M15 18l-6-6 6-6', right: 'M9 18l6-6-6-6' };
     var SVGNS = 'http://www.w3.org/2000/svg';
-    function makeNav(modifier, dir, label) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'ev-nav ev-nav--' + modifier;
-      b.setAttribute('aria-label', label);
-      var svg = document.createElementNS(SVGNS, 'svg');
-      svg.setAttribute('viewBox', '0 0 24 24');
-      svg.setAttribute('fill', 'none');
-      svg.setAttribute('stroke', 'currentColor');
-      svg.setAttribute('stroke-width', '2.4');
-      svg.setAttribute('stroke-linecap', 'round');
-      svg.setAttribute('stroke-linejoin', 'round');
-      var path = document.createElementNS(SVGNS, 'path');
-      path.setAttribute('d', CHEVRON[dir]);
-      svg.appendChild(path);
-      b.appendChild(svg);
-      return b;
-    }
     // 横読み用 左右タップゾーン（side=配置, chevronDir=向きヒント）
     function makeTapZone(side, chevronDir, label) {
       var b = document.createElement('button');

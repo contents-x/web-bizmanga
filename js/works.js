@@ -20,10 +20,6 @@ function prepareImgLoad(imgEl, containerEl) {
   imgEl.addEventListener('load', markLoaded, { once: true });
   imgEl.addEventListener('error', markLoaded, { once: true });
 }
-// 後方互換
-function watchImgLoad(imgEl, containerEl) { prepareImgLoad(imgEl, containerEl); }
-function showMangaLoader() {}
-function hideMangaLoader() {}
 
 // ===== Header scroll effect =====
 const header = document.getElementById('header');
@@ -261,8 +257,13 @@ function probeCoverImages() {
 
     function checkTall() {
       if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-        var ratio = img.naturalHeight / img.naturalWidth;
-        if (ratio > 1.8) {
+        // 縦長の判定は js/bm-view-type.js の isVerticalByRatio に任せる（openManga と同じ判定）。
+        // bm-view-type.js が読めなかったとき（window.bmViewType が無い）だけ、とても縦長の作品を見開きで開かないよう
+        // ここで判定する（toMangaEntry と同じ考え方）。1.8 と「>」は bm-view-type.js の VERTICAL_ASPECT_THRESHOLD と同じ（変えるときは両方）
+        var vt = window.bmViewType;
+        var isTall = vt ? vt.isVerticalByRatio(img.naturalWidth, img.naturalHeight)
+                        : (img.naturalHeight / img.naturalWidth) > 1.8;
+        if (isTall) {
           data.tallCover = true;
           data.verticalOnly = true;
           data.viewType = 'vertical';
@@ -515,16 +516,6 @@ const modalBackToTop = document.getElementById('modalBackToTop');
 const modalZoomControls = document.getElementById('modalZoomControls');
 const modalFooter = document.getElementById('modalFooter');
 
-// Cache DOM refs for show/hide optimization
-const docsToToggle = {
-  modalManga,
-  modalThumbSidebar,
-  modalZoomControls,
-  modalSideIndicator,
-  modalBackToTop,
-  modalProgress,
-  modalFooter
-};
 
 let modalTotalPages = 0;
 let modalPageEls = [];
@@ -677,8 +668,7 @@ function openVerticalViewer(key, data) {
   modalPage.textContent = `1 / ${data.pages}`;
   modalProgress.style.width = '0%';
 
-  const isWide = ['about-bizmanga'].includes(key);
-  modalManga.className = 'modal-manga' + (isWide ? ' wide' : '');
+  modalManga.className = 'modal-manga';
 
   // Reset zoom
   modalCurrentZoom = MODAL_ZOOM_DEFAULT;
@@ -826,10 +816,7 @@ function openManga(key) {
       data.tallCover = true;
       data.verticalOnly = true; // 見開き不可
     }
-    // WPでvertical_only指定の場合もロック
-    if (data.verticalOnly) {
-      data.viewType = 'vertical';
-    }
+    // WP の vertical_only の作品は、登録時（toMangaEntry）に viewType='vertical' にしてある
 
     // viewTypeに基づいてビューアモードを決定
     // スマホではspreadタイプも縦スクロールで表示
@@ -853,8 +840,6 @@ function openManga(key) {
     var firstPages = [];
     for (var fp = 0; fp < Math.min(4, data.pages); fp++) firstPages.push(getImageSrc(data, fp));
 
-    // Show modal immediately with loading indicator
-    showMangaLoader();
     mangaModal.classList.add('open');
     hideDirectLoader();  // QR直リンクで作品データを待つ間の読み込み表示（ビューアが開いたので外す）
     document.body.style.overflow = 'hidden';
@@ -878,10 +863,8 @@ function openManga(key) {
       });
     }
 
-    // Preload in background, hide loader when first pages ready
-    preloadImages(firstPages, 2000).then(function() {
-      hideMangaLoader();
-    });
+    // 最初の4ページまでを裏で先読みする（SPEC §9「先読み」）
+    preloadImages(firstPages, 2000);
   }
 
   function proceedOpenSafely() {
@@ -921,7 +904,7 @@ function hideSpreadElements() {
 
 const book = document.getElementById('book');
 const bookArea = document.getElementById('bookArea');
-const bookSpine = document.getElementById('bookSpine');
+
 const pageRight = document.getElementById('pageRight');
 const pageLeft = document.getElementById('pageLeft');
 const imgRight = document.getElementById('imgRight');
@@ -1047,50 +1030,37 @@ function showSpread(index, onReady) {
   const pageH = Math.min(areaHeight, 700);
   const pageW = Math.round(pageH * 0.707);
 
-  if (leftNum === null) {
-    book.classList.add('single-page');
-    pageRight.style.display = 'flex';
-    pageRight.style.width = pageW + 'px';
-    pageRight.style.height = pageH + 'px';
-    pageLeft.style.display = 'none';
+  // 見開きは必ず左右2面（buildSpreads は [n, n+1] か、奇数ページの最後の [n, 'thanks'] しか作らない）
+  pageRight.style.display = 'flex';
+  pageLeft.style.display = 'flex';
 
-    // リスナーを先に付けてからsrcをセット
-    prepareImgLoad(imgRight, pageRight);
-    imgRight.src = spreadPageSrc(currentMangaPath, rightNum);
-    imgRight.alt = `${modalTitle.textContent} - ${rightNum}ページ`;
+  const twoPageW = Math.min(pageW, Math.floor((areaWidth - 6) / 2));
+  const adjustedH = Math.min(pageH, Math.round(twoPageW / 0.707));
+
+  pageRight.style.width = twoPageW + 'px';
+  pageRight.style.height = adjustedH + 'px';
+  pageLeft.style.width = twoPageW + 'px';
+  pageLeft.style.height = adjustedH + 'px';
+
+  // リスナーを先に付けてからsrcをセット
+  prepareImgLoad(imgRight, pageRight);
+  prepareImgLoad(imgLeft, pageLeft);
+  imgRight.src = spreadPageSrc(currentMangaPath, rightNum);
+  imgRight.alt = `${modalTitle.textContent} - ${rightNum}ページ`;
+  // thanks画像の場合は専用パスを使う
+  if (leftNum === 'thanks') {
+    imgLeft.src = thanksPageSrc;
+    imgLeft.alt = '最後まで読んでいただきありがとうございます';
   } else {
-    book.classList.remove('single-page');
-    pageRight.style.display = 'flex';
-    pageLeft.style.display = 'flex';
-
-    const twoPageW = Math.min(pageW, Math.floor((areaWidth - 6) / 2));
-    const adjustedH = Math.min(pageH, Math.round(twoPageW / 0.707));
-
-    pageRight.style.width = twoPageW + 'px';
-    pageRight.style.height = adjustedH + 'px';
-    pageLeft.style.width = twoPageW + 'px';
-    pageLeft.style.height = adjustedH + 'px';
-
-    // リスナーを先に付けてからsrcをセット
-    prepareImgLoad(imgRight, pageRight);
-    prepareImgLoad(imgLeft, pageLeft);
-    imgRight.src = spreadPageSrc(currentMangaPath, rightNum);
-    imgRight.alt = `${modalTitle.textContent} - ${rightNum}ページ`;
-    // thanks画像の場合は専用パスを使う
-    if (leftNum === 'thanks') {
-      imgLeft.src = thanksPageSrc;
-      imgLeft.alt = '最後まで読んでいただきありがとうございます';
-    } else {
-      imgLeft.src = spreadPageSrc(currentMangaPath, leftNum);
-      imgLeft.alt = `${modalTitle.textContent} - ${leftNum}ページ`;
-    }
+    imgLeft.src = spreadPageSrc(currentMangaPath, leftNum);
+    imgLeft.alt = `${modalTitle.textContent} - ${leftNum}ページ`;
   }
 
   // Preload next 3 spreads ahead (optimized)
   for (let s = Math.max(0, index - 1); s <= Math.min(spreads.length - 1, index + 3); s++) {
     if (s !== index) {
       getCachedImage(getPageSrc(currentMangaPath, spreads[s][0]));
-      if (spreads[s][1]) getCachedImage(getPageSrc(currentMangaPath, spreads[s][1]));
+      getCachedImage(getPageSrc(currentMangaPath, spreads[s][1]));
     }
   }
 
@@ -1098,16 +1068,11 @@ function showSpread(index, onReady) {
 
   // 画像ロード完了コールバック（goNext/goPrev で isSpreadAnimating 解除に使用）
   if (typeof onReady === 'function') {
-    if (leftNum === null || pageLeft.style.display === 'none') {
-      // 右ページのみ
-      waitForImage(imgRight, onReady);
-    } else {
-      // 両ページのロード待ち
-      var count = 2;
-      function check() { if (--count <= 0) onReady(); }
-      waitForImage(imgRight, check);
-      waitForImage(imgLeft, check);
-    }
+    // 両ページのロード待ち
+    var count = 2;
+    function check() { if (--count <= 0) onReady(); }
+    waitForImage(imgRight, check);
+    waitForImage(imgLeft, check);
   }
 }
 
@@ -1186,8 +1151,8 @@ function openSpreadViewer(key, data) {
     }, 3000);
   } else {
     var mp = document.getElementById('mobilePage');
+    prepareImgLoad(mp, mobileContainer);  // リスナーを先に付けてから src を変える
     mp.src = spreadPageSrc(currentMangaPath, 1);
-    watchImgLoad(mp, mobileContainer);
     updateSpreadUI();
   }
 }
@@ -1210,9 +1175,7 @@ function goNext() {
   flipOverlay.classList.remove('flip-next', 'flip-prev');
   flipOverlay.classList.add('flip-prev');
 
-  flipFrontImg.src = currentSpr[1]
-    ? getPageSrc(currentMangaPath, currentSpr[1])
-    : getPageSrc(currentMangaPath, currentSpr[0]);
+  flipFrontImg.src = getPageSrc(currentMangaPath, currentSpr[1]);
   flipBackImg.src = getPageSrc(currentMangaPath, nextSpr[0]);
 
   flipOverlay.style.transition = 'none';
@@ -1224,12 +1187,7 @@ function goNext() {
   const halfDuration = FLIP_DURATION * 0.45;
   setTimeout(() => {
     imgRight.src = getPageSrc(currentMangaPath, nextSpr[0]);
-    if (nextSpr[1]) {
-      pageLeft.style.display = 'flex';
-      imgLeft.src = getPageSrc(currentMangaPath, nextSpr[1]);
-    } else {
-      pageLeft.style.display = 'none';
-    }
+    imgLeft.src = getPageSrc(currentMangaPath, nextSpr[1]);
   }, halfDuration);
 
   pageShadowRight.style.transition = 'none';
@@ -1275,9 +1233,7 @@ function goPrev() {
   flipOverlay.classList.add('flip-next');
 
   flipFrontImg.src = getPageSrc(currentMangaPath, currentSpr[0]);
-  flipBackImg.src = prevSpr[1]
-    ? getPageSrc(currentMangaPath, prevSpr[1])
-    : getPageSrc(currentMangaPath, prevSpr[0]);
+  flipBackImg.src = getPageSrc(currentMangaPath, prevSpr[1]);
 
   flipOverlay.style.transition = 'none';
   flipOverlay.style.transform = 'rotateY(0deg)';
@@ -1288,12 +1244,7 @@ function goPrev() {
   const halfDuration = FLIP_DURATION * 0.45;
   setTimeout(() => {
     imgRight.src = getPageSrc(currentMangaPath, prevSpr[0]);
-    if (prevSpr[1]) {
-      pageLeft.style.display = 'flex';
-      imgLeft.src = getPageSrc(currentMangaPath, prevSpr[1]);
-    } else {
-      pageLeft.style.display = 'none';
-    }
+    imgLeft.src = getPageSrc(currentMangaPath, prevSpr[1]);
   }, halfDuration);
 
   pageShadowLeft.style.transition = 'none';
@@ -1402,8 +1353,8 @@ function mobileFlipTo(index, direction) {
     mobileFlipShadow.style.opacity = '';
 
     currentMobilePage = index;
+    prepareImgLoad(mobilePage, mobileContainer);  // リスナーを先に付けてから src を変える
     mobilePage.src = spreadPageSrc(currentMangaPath, currentMobilePage + 1);
-    watchImgLoad(mobilePage, mobileContainer);
     currentSpread = spreadIndexOfPage(currentMobilePage);
     updateSpreadUI();
     isSpreadAnimating = false;
@@ -1517,24 +1468,8 @@ window.addEventListener('resize', () => {
   }
 });
 
-// Keyboard: route to spread viewer when in spread mode
-function handleSpreadKeyboard(e) {
-  if (!mangaModal.classList.contains('mode-spread')) return;
-  if (e.key === 'ArrowLeft') nextPage();
-  if (e.key === 'ArrowRight') prevPage();
-}
-
+// 一覧で開いたビューアを閉じる（「戻る」の popstate から呼ぶ。直リンクの閉じるは下の modalClose・Esc が biz-library へ移る）
 function closeManga() {
-  // ダイレクトモード: 前のページに戻るか、ホームへ遷移
-  if (isDirectMode) {
-    if (document.referrer && document.referrer.indexOf(location.hostname) !== -1) {
-      history.back();
-    } else {
-      location.href = './';
-    }
-    return;
-  }
-
   // Clean up modal DOM
   while (modalManga.firstChild) modalManga.removeChild(modalManga.firstChild);
 
@@ -1551,7 +1486,6 @@ function closeManga() {
 
   mangaModal.classList.remove('open');
   document.body.style.overflow = '';
-  hideMangaLoader();
   hideMangaCta();
 }
 
@@ -2254,8 +2188,7 @@ function registerPreEntry(key, title, pages, path, gallery) {
 
 if (isDirectMode) {
   // Hide library entirely
-  // biz-library.html uses .bm-header; works.html uses .header — handle both
-  const headerEl = document.querySelector('.bm-header') || document.querySelector('.header');
+  const headerEl = document.querySelector('.bm-header');
   if (headerEl) headerEl.style.display = 'none';
   const pageHeroEl = document.querySelector('.page-hero');
   if (pageHeroEl) pageHeroEl.style.display = 'none';

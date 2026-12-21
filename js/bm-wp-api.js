@@ -291,11 +291,6 @@
       colFrag.appendChild(card);
     });
     grid.appendChild(colFrag);
-
-    if (isHome && data.length > COLUMN_HOME_LIMIT) {
-      var more = document.getElementById('bmColumnMore');
-      if (more) more.style.display = '';
-    }
     console.log('[BM-WP-API] コラム: ' + displayData.length + '/' + data.length + '件 rendered');
   }
 
