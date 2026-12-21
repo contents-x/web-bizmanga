@@ -812,6 +812,37 @@ class StaticBuildIssue86Tests(unittest.TestCase):
         self.assertIn('/works/review-work</loc>', final)
         self.assertIn('/column/review-column</loc>', final)
 
+    def test_dates_must_be_real_ymd(self):
+        # 更新日は meta 属性・sitemap の lastmod にそのまま入るので、YYYY-MM-DD 以外の形は使わない
+        from bm_build import safe_ymd
+        from bm_content import column_modified_ymd
+        bad = '2026-01-01"><script>MARK()</script><meta x="'
+        for value in (bad, None, 20261005, '2026-5-4', '2026-02-30', '2026-10-05\n', '</lastmod><loc>x'):
+            self.assertEqual(safe_ymd(value), '', value)
+        self.assertEqual(safe_ymd('2026-10-05'), '2026-10-05')
+        self.assertEqual(column_modified_ymd({'date_ymd': '2026-09-01', 'modified_ymd': bad}, '2026-12-01'), '2026-09-01')
+        self.assertEqual(column_modified_ymd({'date_ymd': bad, 'modified_ymd': bad}, '2026-12-01'), '')
+        works = module('build-works.py')
+        records = [{'id': 'review-work', 'category': '採用', 'modified_ymd': bad},
+                   {'id': 'review-work-2', 'category': '採用', 'modified_ymd': '2026-10-05'}]
+        with tempfile.TemporaryDirectory(prefix='bm-date-test-') as directory:
+            root = Path(directory)
+            (root / 'sitemap.xml').write_text((ROOT / 'sitemap.xml').read_text(encoding='utf-8'), encoding='utf-8')
+            with patch.object(works, 'ROOT', root), patch.object(works, 'CATEGORY_DIR', root / 'works' / 'category'), \
+                    redirect_stdout(io.StringIO()):
+                with output_batch(root):
+                    works.update_sitemap(records)
+                    works.generate_category_pages(records)
+            sitemap = (root / 'sitemap.xml').read_text(encoding='utf-8')
+            pages = [p.read_text(encoding='utf-8') for p in (root / 'works' / 'category').glob('*.html')]
+        from xml.etree import ElementTree
+        ElementTree.fromstring(sitemap)
+        self.assertTrue(pages)
+        for text in [sitemap] + pages:
+            self.assertNotIn('MARK', text)
+        self.assertRegex(sitemap, r'/works/review-work</loc>\n    <changefreq>')
+        self.assertRegex(sitemap, r'/works/review-work-2</loc>\n    <lastmod>2026-10-05</lastmod>')
+
     def test_og_image_size_is_declared_only_for_1200x630_images(self):
         # 専用OG画像が無い作品は漫画の1ページ目（縦長）を使うので、1200x630 と申告しない
         works = module('build-works.py')

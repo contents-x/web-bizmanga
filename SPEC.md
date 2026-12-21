@@ -538,6 +538,7 @@ Hero の 57〜64%（幅390〜860px）に来るので、66%までは `.86` 以上
   - `<enclosure>` は RSS 2.0 の必須の3つ（url・length・type）を出す。length は取りに行かないと分からないので `0`（RSS Best Practices の「不明」）、type は URL のパス部分の拡張子から（`build-feed.enclosure`。クエリ・`#` の後ろは見ず、大文字も同じに扱う。webp・jpg/jpeg・png・gif・avif・svg）。表に無い拡張子・拡張子の無い URL は種類が分からないので enclosure を出さない（2026-12-14、PR #132。それまでは image/webp と申告していた。length も不明なので application/octet-stream では画像として扱われず、enclosure は item に必須ではないため）。ニュースの `<category>` は `tag_ja`（無ければ「ニュース」。2026-11-30 まではコラムと同じ「コラム」だった）。コラムの抜粋は記事ページ・一覧と同じ `normalize_brand_text`（`tools/bm_content.py`。比率の表現も言い換える）
   - コラム0件・ID欠落は書かずに失敗し既存の feed.xml を残す。ワークフローではフィードの失敗でコラムの公開を止めない（`continue-on-error`）。
 - **コラムの更新日は1か所で決める**（`tools/bm_content.py` の `column_modified_ymd`。2026-10-15、Issue #86）: 記事ページ（`dateModified`・`article:modified_time`。`<meta http-equiv="last-modified">` はブラウザが読まないので 2026-11-30 に外した）、sitemap の `lastmod`、RSS の並び順が同じ値を使う。WP の `modified_ymd` が公開日より前（予約投稿など）または「今日」（一括更新の可能性）のときは公開日 `date_ymd` にする。以前は sitemap だけ WP の値をそのまま使い、公開日より前の lastmod が出ていた。
+- **WP の日付欄は、実在する `YYYY-MM-DD` だけを使う**（`tools/bm_build.py` の `safe_ymd`。2026-12-21）: コラムの `date_ymd`・`modified_ymd`、制作事例の `modified_ymd`（sitemap の `lastmod`）。形が違う値は「日付なし」として扱う（meta 属性・JSON-LD・sitemap にそのまま入る値なので、ほかの欄と同じく WP の値を信用しない）。
 
 ### 2.0b embed-viewer のパラメータ（埋込ビューア）
 

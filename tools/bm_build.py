@@ -1,6 +1,7 @@
 """Shared, standard-library-only helpers for the static site builders."""
 from contextlib import contextmanager
 from contextvars import ContextVar
+from datetime import date
 import html
 import json
 import os
@@ -133,6 +134,20 @@ def safe_slug(value):
     if re.fullmatch(r"(?:con|prn|aux|nul|com[1-9]|lpt[1-9])", value, re.I):
         raise ValueError(f"Reserved slug: {value!r}")
     return value
+
+
+def safe_ymd(value):
+    """WP の日付欄。実在する YYYY-MM-DD だけを通し、それ以外は空文字にする。
+
+    日付は meta 属性・sitemap の lastmod・JSON-LD にそのまま入るので、形が違う値は使わない。
+    """
+    if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        try:
+            date.fromisoformat(value)
+            return value
+        except ValueError:
+            pass
+    return ""
 
 
 def script_json(value, **kwargs):
