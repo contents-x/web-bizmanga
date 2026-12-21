@@ -269,12 +269,14 @@
     displayData.forEach(function(item) {
       var card = document.createElement('a');
       card.className = 'bm-column-card';
+      /* 静的ページ /column/{名前} へ。名前はビルド（tools/bm_content.py の make_slug）と同じ決め方: slug が
+         tools/bm_build.py の safe_slug の条件に合えば slug、合わなければ（slug が無い・大文字・予約名など）column-{id}。
+         まだ静的ページが無い新しい記事は 404.html が column-detail?id= へ送る。関連記事〈bm-column-detail.js〉・404.html も同じ判定
+         （3か所の正規表現がビルドと同じことを tools/test_build.py が確かめる） */
       var slug = item.slug || '';
-      /* slug の無い記事は column-detail?id= へ（ビルドは column-{id}.html を作るが、/column/{id} ではない）。
-         ビルドが /column/{slug} を作る条件（tools/bm_build.py の safe_slug）と同じ判定。関連記事〈bm-column-detail.js〉も同じ */
-      if (!slug.match(/^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$)[a-z0-9][a-z0-9_-]*$/)) slug = 'column-detail?id=' + encodeURIComponent(item.id);
-      else slug = 'column/' + slug;
-      card.href = slug;
+      card.href = '/column/' + (/^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$)[a-z0-9][a-z0-9_-]*$/.test(slug)
+        ? slug
+        : 'column-' + encodeURIComponent(item.id));
 
       var thumb = safeUrl(item.thumbnail) || 'https://contentsx.jp/material/images/og/og-index.webp';
       var catHtml = item.category ? '<span class="bm-column-card-cat">' + esc(item.category) + '</span>' : '';
