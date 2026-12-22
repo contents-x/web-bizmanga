@@ -6,13 +6,58 @@
     <description>ビジネス漫画制作のビズマンガが発信する、採用・営業・研修・BtoBマーケなどのマンガ活用ノウハウ・事例・業界動向。</description>
     <language>ja</language>
     <copyright>© Contents X 株式会社</copyright>
-    <lastBuildDate>Mon, 14 Dec 2026 09:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Tue, 22 Dec 2026 09:00:00 +0900</lastBuildDate>
     <atom:link href="https://bizmanga.contentsx.jp/feed.xml" rel="self" type="application/rss+xml" />
     <image>
       <url>https://contentsx.jp/material/images/logo/bizmanga-logo.webp</url>
       <title>ビズマンガ</title>
       <link>https://bizmanga.contentsx.jp/</link>
     </image>
+    <item>
+      <title>漫画広告制作会社の選び方7チェックと費用相場【依頼先4タイプ】</title>
+      <link>https://bizmanga.contentsx.jp/column/manga-ad-selection</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/manga-ad-selection</guid>
+      <pubDate>Tue, 11 Aug 2026 09:00:00 +0900</pubDate>
+      <category>プロット・制作</category>
+      <description>漫画広告の制作会社選びで迷う方へ。制作会社・フリーランス・代理店など依頼先4タイプ別の費用相場と、失敗しない選び方7チェックを解説。自社の予算と目的に合う発注先が分かります。</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/マンガ広制作会社ヘッダー-1024x576.webp" length="0" type="image/webp" />
+    </item>
+    <item>
+      <title>ビジネス漫画の種類とは？目的別に選ぶ7タイプと費用相場の早見表</title>
+      <link>https://bizmanga.contentsx.jp/column/business-manga-types-guide</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/business-manga-types-guide</guid>
+      <pubDate>Fri, 24 Jul 2026 09:00:00 +0900</pubDate>
+      <category>BtoB戦略</category>
+      <description>ビジネス漫画の種類を、採用・販促・研修・認知の目的別に逆引きで整理しました。7タイプの特徴と活用場面、費用相場（1ページ25,740円〜（税抜・原稿料別途））や最短2週間の納期、まず1種類の選び方まで、自社に最適な種類を迷わず選ぶ方法を解説します。</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/07/Image-9-1-1024x576.webp" length="0" type="image/webp" />
+    </item>
+    <item>
+      <title>X漫画が読まれない原因と商談につなげる投稿フォーマット別の型</title>
+      <link>https://bizmanga.contentsx.jp/column/x-twitter-business-manga-2</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/x-twitter-business-manga-2</guid>
+      <pubDate>Mon, 13 Jul 2026 09:00:00 +0900</pubDate>
+      <category>BtoB戦略</category>
+      <description>X（旧Twitter）で漫画が読まれず商談につながらない原因を、初速・1枚目・文脈の3点から整理。1コマ・4コマ・スレッドの使い分けと、継続できる制作コスト設計まで解説します。</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/07/Xヘッダー-1024x576.webp" length="0" type="image/webp" />
+    </item>
+    <item>
+      <title>マンガLPと通常LPの違いは“離脱”｜効果・費用・作り方を解説</title>
+      <link>https://bizmanga.contentsx.jp/column/manga-lp-vs-standard-lp</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/manga-lp-vs-standard-lp</guid>
+      <pubDate>Mon, 08 Jun 2026 09:00:00 +0900</pubDate>
+      <category>LP最適化</category>
+      <description>広告費は投じているのに、LP経由の問い合わせが思うように伸びない――。流入はあるのにコンバージョンに至らず、原因の特定に…</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/03/LP-ヘッダー-1024x576.webp" length="0" type="image/webp" />
+    </item>
+    <item>
+      <title>漫画広告で実効CPAが下がらない真の原因と多段階再利用の設計法</title>
+      <link>https://bizmanga.contentsx.jp/column/manga-ad-roi</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/manga-ad-roi</guid>
+      <pubDate>Mon, 25 May 2026 09:00:00 +0900</pubDate>
+      <category>BtoB戦略</category>
+      <description>リスティングとSNSのCPAが目標を超え、別の打ち手を求められている――そんな停滞状況で、漫画広告という選択肢に行き当た…</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/ヘッダー-3-1024x572.webp" length="0" type="image/webp" />
+    </item>
     <item>
       <title>介護の採用パンフレットの作り方｜夜勤と介助をどこまで書くか</title>
       <link>https://bizmanga.contentsx.jp/column/nursing-care-recruit-pamphlet</link>
@@ -237,51 +282,6 @@
       <category>BtoB戦略</category>
       <description>マンガマーケティングとは何かを、BtoBでの効果（CVR・CTR・CPA）から6つの施策での使い分け、費用相場、失敗しない発注先の選び方まで解説します。自社のどの施策にマンガを当てれば成果につながるかが分かります</description>
       <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/04/Image-38-1024x576.webp" length="0" type="image/webp" />
-    </item>
-    <item>
-      <title>ビジネスマンガ制作の完全ガイド｜7工程・費用相場・失敗しない選び方</title>
-      <link>https://bizmanga.contentsx.jp/column/business-manga-production-guide</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/business-manga-production-guide</guid>
-      <pubDate>Sun, 14 Jun 2026 09:00:00 +0900</pubDate>
-      <category>プロット・制作</category>
-      <description>ビジネス漫画制作を発注する前に知りたい全体像を、発注側の視点で解説します。プロット〜写植の7工程、1ページ25,740円〜（税抜・原稿料別途）の費用相場と内訳、失敗しない依頼先の選び方まで、制作現場の知見をもとに整理した完全ガイドです。</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/02/Image-11-1024x576.webp" length="0" type="image/webp" />
-    </item>
-    <item>
-      <title>ビジネス漫画はなぜ必要？「で、なぜマンガ？」に答えられない人へ</title>
-      <link>https://bizmanga.contentsx.jp/column/why-business-manga</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/why-business-manga</guid>
-      <pubDate>Sat, 13 Jun 2026 09:00:00 +0900</pubDate>
-      <category>効果・科学</category>
-      <description>ビジネス漫画はなぜ有効なのか。認知科学の3根拠・情報過多の環境データ・CVR最大5.4倍の実例を出典付きで整理。「で、なぜマンガ？」と問われても3層で答えられる状態を作る記事です。</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/02/ヘッダー-1024x576.webp" length="0" type="image/webp" />
-    </item>
-    <item>
-      <title>SEO×漫画で記憶定着14倍｜読了率を変える3つの認知科学データ</title>
-      <link>https://bizmanga.contentsx.jp/column/seo-manga-memory-retention</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/seo-manga-memory-retention</guid>
-      <pubDate>Mon, 18 May 2026 09:00:00 +0900</pubDate>
-      <category>BtoB戦略</category>
-      <description>「オウンドメディアのPVは伸びたのに、そこからの問い合わせが商談につながらない」。そんな課題を感じているなら、SEO記事…</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/SEO画像ヘッダー-1024x576.webp" length="0" type="image/webp" />
-    </item>
-    <item>
-      <title>研修漫画製作の進め方｜3KPIから逆算する品質チェックリスト</title>
-      <link>https://bizmanga.contentsx.jp/column/training-manga-production-checklist</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/training-manga-production-checklist</guid>
-      <pubDate>Thu, 14 May 2026 09:00:00 +0900</pubDate>
-      <category>BtoB戦略</category>
-      <description>研修教材を新しくしたいと感じても、製作の各工程で何を判断すれば「読まれて・覚えられて・行動に繋がる」教材になるのか、判断…</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/ヘッダー-2-1024x576.webp" length="0" type="image/webp" />
-    </item>
-    <item>
-      <title>営業資料漫画制作で商談化率を動かす『要所4ページ』設計術</title>
-      <link>https://bizmanga.contentsx.jp/column/sales-material-manga</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/sales-material-manga</guid>
-      <pubDate>Mon, 11 May 2026 09:00:00 +0900</pubDate>
-      <category>BtoB戦略</category>
-      <description>営業会議で「資料が読まれていないのではないか」という指摘が出たことはありませんか。営業資料の漫画化は有力な選択肢ですが、…</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/05/営業資料ヘッダー-1024x576.webp" length="0" type="image/webp" />
     </item>
   </channel>
 </rss>
