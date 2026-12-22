@@ -60,6 +60,33 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(make_slug({'id': 7, 'slug': '../outside'}), 'column-7')
         self.assertIn('::warning::', warning.getvalue(), 'a changed public URL must not be silent')
 
+    def test_js_column_links_point_where_the_build_writes(self):
+        # ホームのカード（bm-wp-api.js）・関連記事と構造化データ（bm-column-detail.js）は、ビルド（make_slug）と同じ
+        # /column/{名前} を指し、404.html はその名前をすべて受け付けて column-{id} も番号で救う（Issue #137）
+        js_rule = '/^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$)[a-z0-9][a-z0-9_-]*$/'
+        link_rule = re.compile(js_rule[1:-1])
+        for rel in ('js/bm-wp-api.js', 'js/bm-column-detail.js'):
+            source = (ROOT / rel).read_text(encoding='utf-8')
+            self.assertEqual(source.count(js_rule + '.test(slug)'), 1, f'{rel}: the slug test must match safe_slug')
+            self.assertIn("'column-' + encodeURIComponent(item.id)", source, f'{rel}: fall back like make_slug')
+            self.assertNotIn("'column-detail?id=' +", source, f'{rel}: link the static page, not the noindex page')
+        rescue = (ROOT / '404.html').read_text(encoding='utf-8')
+        rescue_path = re.search(r'path\.match\(/(\^\\/column\\/.+?)/\)', rescue)
+        self.assertIsNotNone(rescue_path, '404.html: the /column/ rescue pattern moved')
+        rescue_path = re.compile(rescue_path[1].replace('\\/', '/'))
+        self.assertIn("slug.match(/^(?:column-)?(\\d+)$/)", rescue, '404.html: column-{id} must be rescued by id')
+        self.assertIn('per_page=100&page=', rescue, '404.html: the rescue must page through every column')
+        self.assertEqual(rescue.count(js_rule + '.test(s)'), 1, '404.html: an article found by id goes to its static page')
+        self.assertIn('.catch(finish)', rescue, '404.html: a failed later page must not drop an article found by id')
+        samples = ('manga-guide', 'manga_guide', 'a', '0abc', 'column-113', '-x', '_x', 'Manga', 'con', 'nul',
+                   'com1', 'lpt9', 'com10', 'console', '%e3%81%82', '', 'a/b', '../x', 'with space')
+        for slug in samples:
+            with self.subTest(slug=slug), redirect_stdout(io.StringIO()), patch('sys.stderr', io.StringIO()):
+                built = make_slug({'id': 113, 'slug': slug})
+                linked = slug if link_rule.match(slug) else 'column-113'
+                self.assertEqual(linked, built)
+                self.assertTrue(rescue_path.match('/column/' + built), built)
+
     def test_fetch_json_retries_only_transient_failures(self):
         import urllib.error
         import bm_build

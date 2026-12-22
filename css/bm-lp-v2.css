@@ -2,8 +2,10 @@
  * BizManga LP — v2 Design System
  * "MANGA MAGAZINE × BRAND SITE" — bold editorial cover, comic-panel grids,
  * halftone textures, oversized display typography, #e85500 activation.
- * Created: 2026-05-13. Pilot: recruit-manga.html. Then rolled out to 7 LPs.
- * Class prefix: .lpv2-*  (coexists with legacy .pm-* until full migration)
+ * Created: 2026-05-13. Pilot: recruit-manga.html, then all 8 use-case LPs (PR #58).
+ * Class prefix: .lpv2-*  (the legacy .pm-* template, bm-lp-template.css, was removed
+ * once all 8 LPs moved to v2). manga-types / pricing / strength / faq / artists /
+ * use-cases also load this file for its tokens and parts. See SPEC.md §1a.
  * =================================================================== */
 
 /* SEO/a11y: 視覚非表示でクローラ・スクリーンリーダーには読ませる

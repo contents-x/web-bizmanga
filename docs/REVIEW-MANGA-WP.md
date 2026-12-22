@@ -79,7 +79,7 @@ python3 tools/smoke-manga-wp.py --serve .
 ## 2. 目視（自動テストが見ない部分）
 
 - ビューア（PC）: 見開き→矢印/クリックでページ送り、`viewToggle` で縦読みへ切替、**最終ページCTA**（`cta_enabled` の作品で表示、他では出ない）
-- ビューア（SP）: 縦読み、タップ左右でページ送り。制作事例モーダル（SP）は上下2ペイン分割（`bm-wd-split.js`）
+- ビューア（SP）: 見開きの作品も縦読みで開き、縦にスクロールして最後のページまで読み込まれる（`works.js` は画面幅 768px 以下で縦読みにし、切替ボタン `.view-toggle-btn` も出さない。左右のタップでページを送る操作は無い。2026-12-21 まではここに「タップ左右でページ送り」と書いてあった）。制作事例モーダル（SP）の縦読み作品は上下2ペイン分割（`bm-wd-split.js`。トップと `/works` だけで、事例カテゴリページは分割しない。SPEC §8.1）
 - `/works/category/{slug}`（静的生成）のカードクリックでモーダルが開く（担当は `js/bm-work-modal.js`。**スモークテストは見ない**）
 - ホームの3D画面（`index.html` 内の `embed-viewer` iframe）は http 配信だと CSP で描画されないので、本番または https で目視
 - 縦読み作品（`view_type: vertical` / `vertical_only`）と見開き作品を**1つずつ**開く。判定は `window.bmViewType.*` に委譲されているか（自前判定を足していないか、#012/#013）

@@ -110,23 +110,35 @@ document.addEventListener('DOMContentLoaded', async function() {
       tocNav.style.display = '';
     }
 
+    /* 記事の静的ページの住所 /column/{名前}。名前はビルド（tools/bm_content.py の make_slug）と同じ決め方: slug が
+       tools/bm_build.py の safe_slug の条件（英小文字・数字で始まり、英小文字・数字・_・- だけ、Windows の予約名を除く）に
+       合えば slug、合わなければ column-{id}。まだ静的ページが無い新しい記事は 404.html が column-detail?id= へ送る。
+       ホームのカード〈bm-wp-api.js〉・404.html も同じ判定（3か所の正規表現がビルドと同じことを tools/test_build.py が確かめる） */
+    function columnPath(item) {
+      var slug = item.slug || '';
+      return '/column/' + (/^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$)[a-z0-9][a-z0-9_-]*$/.test(slug)
+        ? slug
+        : 'column-' + encodeURIComponent(item.id));
+    }
+
     function injectArticleSchema(data) {
       var existing = document.getElementById('article-ld');
       if (existing) existing.remove();
-      var slug = data.slug || data.id;
+      /* このページ（column-detail?id=）は検索から外す予備のページなので、url は記事の静的ページを指す */
+      var pageUrl = 'https://bizmanga.contentsx.jp' + columnPath(data);
       var schema = {
         "@context": "https://schema.org",
         "@type": "BlogPosting",
         "headline": data.title_ja || "",
         "description": data.excerpt_ja || "",
-        "url": "https://bizmanga.contentsx.jp/column/" + slug,
+        "url": pageUrl,
         "datePublished": data.date_ymd || "",
         "dateModified": data.modified_ymd || data.date_ymd || "",
         "image": data.thumbnail || "https://contentsx.jp/material/images/logo/bizmanga-logo.webp",
         "author": {"@type": "Organization", "name": "ビズマンガ編集部", "url": "https://bizmanga.contentsx.jp/", "logo": {"@type": "ImageObject", "url": "https://contentsx.jp/material/images/logo/bizmanga-logo.webp"}},
         "publisher": {"@type": "Organization", "name": "ビズマンガ", "url": "https://bizmanga.contentsx.jp/", "logo": {"@type": "ImageObject", "url": "https://contentsx.jp/material/images/logo/bizmanga-logo.webp"}},
         "inLanguage": "ja",
-        "mainEntityOfPage": {"@type": "WebPage", "@id": "https://bizmanga.contentsx.jp/column/" + slug}
+        "mainEntityOfPage": {"@type": "WebPage", "@id": pageUrl}
       };
       if (data.category) schema.articleSection = data.category;
       var script = document.createElement('script');
@@ -155,12 +167,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         related.forEach(function(item) {
           var card = document.createElement('a');
           card.className = 'bm-column-card';
-          // 静的ページ /column/{slug} へ（column-detail?id= は検索除外の予備のページ。まだ静的ページが無い記事は 404.html が
-          // column-detail?id= へ送る）。判定はビルドが /column/{slug} を作る条件（tools/bm_build.py の safe_slug: 英小文字・数字で
-          // 始まり、英小文字・数字・_・- だけ、Windows の予約名を除く）と同じ。ホームのカード〈bm-wp-api.js〉も同じ判定
-          card.href = /^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$)[a-z0-9][a-z0-9_-]*$/.test(item.slug || '')
-            ? '/column/' + item.slug
-            : '/column-detail?id=' + encodeURIComponent(item.id);
+          // 静的ページ /column/{名前} へ（決め方は上の columnPath）
+          card.href = columnPath(item);
           var thumb = item.thumbnail || 'https://contentsx.jp/material/images/og/og-index.webp';
           var catHtml = item.category ? '<span class="bm-column-card-cat">' + esc(item.category) + '</span>' : '';
           /* 全フィールドを esc() でエスケープしてから挿入（XSS対策） */
