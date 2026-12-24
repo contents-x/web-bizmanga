@@ -6,13 +6,22 @@
     <description>ビジネス漫画制作のビズマンガが発信する、採用・営業・研修・BtoBマーケなどのマンガ活用ノウハウ・事例・業界動向。</description>
     <language>ja</language>
     <copyright>© Contents X 株式会社</copyright>
-    <lastBuildDate>Tue, 22 Dec 2026 09:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Thu, 24 Dec 2026 09:00:00 +0900</lastBuildDate>
     <atom:link href="https://bizmanga.contentsx.jp/feed.xml" rel="self" type="application/rss+xml" />
     <image>
       <url>https://contentsx.jp/material/images/logo/bizmanga-logo.webp</url>
       <title>ビズマンガ</title>
       <link>https://bizmanga.contentsx.jp/</link>
     </image>
+    <item>
+      <title>アニメ広告の制作会社選び｜差し替え頻度で決める漫画との使い分け</title>
+      <link>https://bizmanga.contentsx.jp/column/anime-ad-production-company</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/anime-ad-production-company</guid>
+      <pubDate>Thu, 24 Dec 2026 09:00:00 +0900</pubDate>
+      <category>BtoB戦略</category>
+      <description>アニメ広告の制作会社に見積もりを頼む前に、どの広告をアニメにするかを決める判定表を紹介します。費用相場、差し替えたときの作り直しの範囲、見積もりで確認する9項目もまとめました。</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/12/anime-ad-production-company-header-1024x576.webp" length="0" type="image/webp" />
+    </item>
     <item>
       <title>漫画広告制作会社の選び方7チェックと費用相場【依頼先4タイプ】</title>
       <link>https://bizmanga.contentsx.jp/column/manga-ad-selection</link>
@@ -273,15 +282,6 @@
       <category>SNS・採用</category>
       <description>採用漫画とは何か、4つのタイプと効く採用課題、費用相場と制作の流れを整理。さらに採用ファネル5段階での効き所、効果が出ない3条件、自社で効果を検証する指標設計、発注先を見極める4項目まで解説します。</description>
       <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/08/Image-2-1024x576.webp" length="0" type="image/webp" />
-    </item>
-    <item>
-      <title>マンガマーケティングとは？6施策別の効果・費用・使い分けを解説</title>
-      <link>https://bizmanga.contentsx.jp/column/manga-marketing-btob-guide</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/manga-marketing-btob-guide</guid>
-      <pubDate>Sun, 14 Jun 2026 09:00:00 +0900</pubDate>
-      <category>BtoB戦略</category>
-      <description>マンガマーケティングとは何かを、BtoBでの効果（CVR・CTR・CPA）から6つの施策での使い分け、費用相場、失敗しない発注先の選び方まで解説します。自社のどの施策にマンガを当てれば成果につながるかが分かります</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/04/Image-38-1024x576.webp" length="0" type="image/webp" />
     </item>
   </channel>
 </rss>
