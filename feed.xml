@@ -6,13 +6,22 @@
     <description>ビジネス漫画制作のビズマンガが発信する、採用・営業・研修・BtoBマーケなどのマンガ活用ノウハウ・事例・業界動向。</description>
     <language>ja</language>
     <copyright>© Contents X 株式会社</copyright>
-    <lastBuildDate>Thu, 24 Dec 2026 09:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Sat, 26 Dec 2026 09:00:00 +0900</lastBuildDate>
     <atom:link href="https://bizmanga.contentsx.jp/feed.xml" rel="self" type="application/rss+xml" />
     <image>
       <url>https://contentsx.jp/material/images/logo/bizmanga-logo.webp</url>
       <title>ビズマンガ</title>
       <link>https://bizmanga.contentsx.jp/</link>
     </image>
+    <item>
+      <title>会社説明会の資料の作り方｜6つの区切りで伝え方を決める判定表</title>
+      <link>https://bizmanga.contentsx.jp/column/company-info-session-materials</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/company-info-session-materials</guid>
+      <pubDate>Sat, 26 Dec 2026 09:00:00 +0900</pubDate>
+      <category>SNS・採用</category>
+      <description>会社説明会の資料を、冒頭・事業・仕事・社員の話・選考案内・質疑の6つの区切りで組み直す方法を解説。スライド・話し手・持ち帰り資料の割り当て表、毎年変わる条件を別紙にする分け方、漫画を使う範囲と費用の目安も紹介します。</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/12/company-info-session-materials-header-1024x576.webp" length="0" type="image/webp" />
+    </item>
     <item>
       <title>アニメ広告の制作会社選び｜差し替え頻度で決める漫画との使い分け</title>
       <link>https://bizmanga.contentsx.jp/column/anime-ad-production-company</link>
@@ -273,15 +282,6 @@
       <category>漫画</category>
       <description>ビジネス漫画のデメリットには「制作会社選びで解消できるもの」と「漫画の本質的な限界」の2種類があります。6つのデメリットを種類別に整理し、自社に当てはまる種類を3ステップで判断する方法を解説します。</description>
       <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/08/デメリット-HD-1024x576.webp" length="0" type="image/webp" />
-    </item>
-    <item>
-      <title>採用漫画とは？4タイプ・費用相場・効果の測り方と発注先の選び方</title>
-      <link>https://bizmanga.contentsx.jp/column/recruitment-manga-guide</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/recruitment-manga-guide</guid>
-      <pubDate>Mon, 03 Aug 2026 09:00:00 +0900</pubDate>
-      <category>SNS・採用</category>
-      <description>採用漫画とは何か、4つのタイプと効く採用課題、費用相場と制作の流れを整理。さらに採用ファネル5段階での効き所、効果が出ない3条件、自社で効果を検証する指標設計、発注先を見極める4項目まで解説します。</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/08/Image-2-1024x576.webp" length="0" type="image/webp" />
     </item>
   </channel>
 </rss>
