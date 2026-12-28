@@ -6,13 +6,22 @@
     <description>ビジネス漫画制作のビズマンガが発信する、採用・営業・研修・BtoBマーケなどのマンガ活用ノウハウ・事例・業界動向。</description>
     <language>ja</language>
     <copyright>© Contents X 株式会社</copyright>
-    <lastBuildDate>Sat, 26 Dec 2026 09:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Mon, 28 Dec 2026 09:00:00 +0900</lastBuildDate>
     <atom:link href="https://bizmanga.contentsx.jp/feed.xml" rel="self" type="application/rss+xml" />
     <image>
       <url>https://contentsx.jp/material/images/logo/bizmanga-logo.webp</url>
       <title>ビズマンガ</title>
       <link>https://bizmanga.contentsx.jp/</link>
     </image>
+    <item>
+      <title>中期経営計画を浸透させる方法｜止まる3つの段差と割り当て表</title>
+      <link>https://bizmanga.contentsx.jp/column/mid-term-plan-penetration</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/mid-term-plan-penetration</guid>
+      <pubDate>Mon, 28 Dec 2026 09:00:00 +0900</pubDate>
+      <category>社内</category>
+      <description>中期経営計画の浸透は、役員から部長、課長、現場へと下りる3つの段差のどこかで止まります。段差ごとに誰が何を渡すかを割り当て表にまとめ、漫画にする範囲、浸透度の測り方、4月に間に合う日程と費用まで解説します。</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/12/mid-term-plan-penetration-header-1024x576.webp" length="0" type="image/webp" />
+    </item>
     <item>
       <title>会社説明会の資料の作り方｜6つの区切りで伝え方を決める判定表</title>
       <link>https://bizmanga.contentsx.jp/column/company-info-session-materials</link>
@@ -273,15 +282,6 @@
       <category>漫画</category>
       <description>ビジネス漫画とは、営業・採用・研修などの課題を漫画で解決するBtoBコンテンツです。5つの種類×6つの用途の適合マトリクスと認知科学の根拠、費用相場までを1本で整理。自社がどこから始めるべきかが分かります。</description>
       <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/08/ビジネス漫画とは-HD-1024x576.webp" length="0" type="image/webp" />
-    </item>
-    <item>
-      <title>ビジネス漫画のデメリット一覧6つ｜解消できるものと本質的な限界</title>
-      <link>https://bizmanga.contentsx.jp/column/business-manga-demerit</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/business-manga-demerit</guid>
-      <pubDate>Tue, 18 Aug 2026 09:00:00 +0900</pubDate>
-      <category>漫画</category>
-      <description>ビジネス漫画のデメリットには「制作会社選びで解消できるもの」と「漫画の本質的な限界」の2種類があります。6つのデメリットを種類別に整理し、自社に当てはまる種類を3ステップで判断する方法を解説します。</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/08/デメリット-HD-1024x576.webp" length="0" type="image/webp" />
     </item>
   </channel>
 </rss>
