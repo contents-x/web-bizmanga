@@ -6,13 +6,22 @@
     <description>ビジネス漫画制作のビズマンガが発信する、採用・営業・研修・BtoBマーケなどのマンガ活用ノウハウ・事例・業界動向。</description>
     <language>ja</language>
     <copyright>© Contents X 株式会社</copyright>
-    <lastBuildDate>Mon, 28 Dec 2026 09:00:00 +0900</lastBuildDate>
+    <lastBuildDate>Wed, 30 Dec 2026 09:00:00 +0900</lastBuildDate>
     <atom:link href="https://bizmanga.contentsx.jp/feed.xml" rel="self" type="application/rss+xml" />
     <image>
       <url>https://contentsx.jp/material/images/logo/bizmanga-logo.webp</url>
       <title>ビズマンガ</title>
       <link>https://bizmanga.contentsx.jp/</link>
     </image>
+    <item>
+      <title>株主通信の制作は出し方から｜紙・Web・招集通知・廃止の判定表</title>
+      <link>https://bizmanga.contentsx.jp/column/shareholder-report-production</link>
+      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/shareholder-report-production</guid>
+      <pubDate>Wed, 30 Dec 2026 09:00:00 +0900</pubDate>
+      <category>BtoB戦略</category>
+      <description>株主通信の制作は、紙・Web版・招集通知へのまとめ・廃止の4つから出し方を選ぶところから始まります。株主の顔ぶれで決める形態判定表と、ページごとの予算の置き方、依頼先の比べ方、決算発表からの日程をまとめました。</description>
+      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/12/shareholder-report-production-header-1024x576.webp" length="0" type="image/webp" />
+    </item>
     <item>
       <title>中期経営計画を浸透させる方法｜止まる3つの段差と割り当て表</title>
       <link>https://bizmanga.contentsx.jp/column/mid-term-plan-penetration</link>
@@ -273,15 +282,6 @@
       <category>漫画</category>
       <description>縦読み漫画はビジネスで本当に使えるのか。SNS・採用・LPでのBtoB活用パターンと、見開き漫画との使い分け基準を発注側の視点で整理しました。市場データや費用・納期の目安もわかります。</description>
       <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/06/縦読みマンガ-ヘッダー-1024x576.webp" length="0" type="image/webp" />
-    </item>
-    <item>
-      <title>ビジネス漫画とは 5つの種類×6つの用途でわかる自社の始め方</title>
-      <link>https://bizmanga.contentsx.jp/column/what-is-business-manga</link>
-      <guid isPermaLink="true">https://bizmanga.contentsx.jp/column/what-is-business-manga</guid>
-      <pubDate>Sun, 23 Aug 2026 09:00:00 +0900</pubDate>
-      <category>漫画</category>
-      <description>ビジネス漫画とは、営業・採用・研修などの課題を漫画で解決するBtoBコンテンツです。5つの種類×6つの用途の適合マトリクスと認知科学の根拠、費用相場までを1本で整理。自社がどこから始めるべきかが分かります。</description>
-      <enclosure url="https://cms.contentsx.jp/wp-content/uploads/2026/08/ビジネス漫画とは-HD-1024x576.webp" length="0" type="image/webp" />
     </item>
   </channel>
 </rss>
